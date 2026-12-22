@@ -2,6 +2,17 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.9.0 - 2026-12-22
+
+### Novedades
+
+- En los pull requests que tocan zonas delicadas, como inicio de sesión, permisos, datos personales o dependencias, Claude te ofrece una revisión de seguridad. Solo la ejecuta si la apruebas.
+- Puedes pedirla a mano con `/pr-review --security`.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.8.0 - 2026-12-22
 
 ### Novedades

@@ -83,6 +83,9 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Claude ejecuta; Codex solo valida: devuelve un informe de texto. No edita, no ejecuta código, no comenta ni decide la fusión.
 - El revisor no edita, no aprueba ni fusiona.
 - Verificar cada hallazgo antes de corregirlo, y explicar al usuario los que se descarten.
+- Revisión de seguridad, opcional y solo con permiso: tras la revisión y sus correcciones, preguntar si el pull request toca autenticación, permisos, datos personales, pagos, entradas externas, secretos, dependencias, CI o hooks, diciendo qué zona. Si no toca ninguna, no preguntar.
+- El permiso vale para un solo pull request. Si el usuario dice que no, no insistir.
+- Con permiso, ejecutar la skill `/security-review` en el directorio de la rama, sin cambios pendientes y con la punta del pull request como `HEAD`. Verificar cada hallazgo. Comentar en GitHub solo con permiso.
 
 ## 9. Calidad
 
