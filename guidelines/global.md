@@ -134,3 +134,4 @@ Normas:
 - Aprobada la idea, Claude encadena `grilling` → `designer` si hace falta → `coder` → `qa` → `designer` compara una vez → pull request. Se detiene solo para las aprobaciones (idea, plan, maqueta, push o pull request) y ante los permisos y límites de estas pautas. Anota en `Ideas.md` el paso actual de la idea, para retomarlo en otra sesión.
 - `designer`, solo en pantallas o flujos nuevos; los retoques pequeños siguen `DESIGN.md`. El usuario puede lanzarlo con `/design`, que dice cómo enseñar las maquetas y dónde guardarlas.
 - En cualquier cambio de interfaz, el encargo a `coder` menciona `DESIGN.md`. Con maqueta aprobada, los encargos a `coder` y `qa` llevan su ruta.
+- Claude no puede invocar `/pm` ni `/design`: antes de delegar en `designer`, leer `~/.claude/skills/design/SKILL.md`; antes de anotar una idea, `~/.claude/skills/pm/SKILL.md`, y seguirlas. Al fusionarse su pull request, la idea pasa a `construida`.
