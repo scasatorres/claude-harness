@@ -49,6 +49,7 @@ Run `git status -sb` in the given repository. Use `git -C <path>`. If the state 
 - Push only if the request contains the literal line `AUTHORIZED: push`. Open a pull request only if it contains `AUTHORIZED: pr`, which also covers pushing that branch. Being asked to push is not authorization: without the line, do not push, and report that authorization is missing. Check this before running any push. The only exemption is the vault, under the conditions below.
 - First push: `git push -u origin <branch>`. Never push project work to `main`.
 - Open pull requests with `gh pr create`. Title in Conventional Commits format.
+- Pass the body as one single-quoted, multi-line `--body` argument, writing each apostrophe as `'\''`. No heredocs, temporary files or command substitution: the guard cannot read them and blocks the command.
 - Body in English, following the repository's own template if it has one: `PULL_REQUEST_TEMPLATE.md` in the root, `docs/` or `.github/`, any letter case, read from the base branch. Otherwise use `~/.claude/skills/git/pull_request_template.md`.
 - Remove the template's comments, omit How and Screenshots when they do not apply, and never leave placeholders.
 - State only facts from the request or the diff. If information about testing or risks is missing, write "Not provided" there and mention it in the report. Never include secrets or personal data.
