@@ -49,6 +49,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Los pull requests los fusiona siempre el usuario, con "squash and merge".
 - Crear ramas y commits locales sin pedir permiso.
 - Pedir permiso antes de cada push o pull request.
+- Los pull requests siguen la plantilla del proyecto o, si no tiene, la común del harness. Al delegar uno, pasar los tests, las comprobaciones manuales, lo no probado y los riesgos.
 - Usar siempre commits semánticos (Conventional Commits): `tipo(ámbito opcional): descripción`, en inglés e imperativo. Ejemplo: `feat(auth): add password reset`.
 - Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `style`, `build`, `ci`, `chore` y `revert`. Marcar los cambios incompatibles con `!` o con `BREAKING CHANGE:` en el pie.
 - Hacer un commit por cambio lógico, sin mezclar tipos.
