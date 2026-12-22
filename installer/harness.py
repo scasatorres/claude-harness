@@ -26,6 +26,7 @@ SESSION_HOOKS = {HOOK_COMMAND: "el hook de inicio", CLEANUP_COMMAND: "el hook de
 HOOK_TIMEOUTS = {UPDATE_COMMAND: 8}  # Seconds; the rest use 5. It may wait for a fetch.
 FETCH_TIMEOUT = 3  # Seconds that a session start may wait for the remote.
 FETCH_INTERVAL = 300  # Seconds between fetches of the session hook.
+UNRECORDED_VERSION = "1.6.0"  # Last version that did not record itself in state.json.
 NOTICE_LIMIT = 3000  # Characters of changelog shown at session start.
 VERSION_HEADER = re.compile(r"## ([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}) - ([0-9]{4}-[0-9]{2}-[0-9]{2})\s*")
 SECTIONS = ("Novedades", "Mejoras", "Correcciones", "Qué tienes que hacer")
@@ -455,7 +456,7 @@ class Harness:
         links = self.links()
         entries = self.local_changelog()
         version = latest_version(entries)
-        previous = self.state.get("installed_version")
+        previous = self.installed_version()
         updated = is_newer(version, previous)
         if updated and news:
             self.out(f"Novedades desde la {previous}:\n\n{render(entries_after(entries, previous))}\n")
@@ -487,7 +488,7 @@ class Harness:
                                  "instalará solo en repositorios nuevos.")
         if self.git("config", "--global", "--get", "core.hooksPath", check=False):
             self.warnings.append("core.hooksPath está configurado: Git ignorará el hook commit-msg.")
-        if not self.dry_run and version and previous != version:
+        if not self.dry_run and version and self.state.get("installed_version") != version:
             self.state["installed_version"] = version
             self.write_json(self.state_file, self.state)
         if updated:
@@ -615,9 +616,13 @@ class Harness:
     def changelog_at(self, commit):
         return parse_changelog(self.git("show", f"{commit}:CHANGELOG.md", cwd=self.repo, check=False))
 
+    def installed_version(self):
+        """Version of the last completed install, or None if the harness is not installed."""
+        return self.state.get("installed_version") or (UNRECORDED_VERSION if self.state["links"] else None)
+
     def install_pending(self):
         """True if a newer version was downloaded but never installed."""
-        return is_newer(latest_version(self.local_changelog()), self.state.get("installed_version"))
+        return is_newer(latest_version(self.local_changelog()), self.installed_version())
 
     def is_ancestor(self, commit, of):
         return self.git("merge-base", "--is-ancestor", commit, of, cwd=self.repo, check=False) is not None
@@ -680,7 +685,7 @@ class Harness:
             return False
         self.require_fast_forward(target)
 
-        current = self.state.get("installed_version") or latest_version(self.local_changelog())
+        current = self.installed_version() or latest_version(self.local_changelog())
         entries = entries_after(self.changelog_at(target), current)
         if entries:
             have = f"Tienes la {current}. " if current else ""
@@ -749,8 +754,7 @@ class Harness:
         ahead = bool(remote) and not self.is_ancestor(remote, "HEAD")
         entries = self.local_changelog()
         local = latest_version(entries)
-        installed = self.state.get("installed_version")
-        current = installed or local
+        current = self.installed_version() or local
         available = self.changelog_at(remote) if ahead else []
         new_remote = is_newer(latest_version(available), current)
         if not (new_remote or self.install_pending()):

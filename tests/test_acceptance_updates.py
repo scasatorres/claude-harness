@@ -36,6 +36,9 @@ class Base(HarnessCase):
                 shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__"))
             else:
                 shutil.copy2(source, target)
+        # Fixed versions: the real changelog grows with every release.
+        (self.upstream / "CHANGELOG.md").write_text(
+            "# Cambios\n\n" + entry("1.7.0", "current") + entry("1.0.0", "first"), encoding="utf-8")
 
     def commit(self, message="feat: change", repo=None):
         repo = repo or self.upstream
@@ -160,6 +163,17 @@ class CurrentTest(Base):
         self.assertEqual(result.stdout.count("eighth news"), 1)
         for hidden in ("diff --git", old[:7], target[:7]):
             self.assertNotIn(hidden, result.stdout)
+
+    def test_pull_over_an_unrecorded_install_is_still_completed(self):
+        """1.6.0 did not record its version: a manual pull must not look installed."""
+        path = self.home / ".config" / "claude-harness" / "state.json"
+        state = self.state()
+        del state["installed_version"]
+        path.write_text(json.dumps(state))
+        result = self.cli("update")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Novedades desde la 1.6.0", result.stdout)
+        self.assertEqual(self.state()["installed_version"], "1.7.0")
 
     # Criterion 3
     def test_cancel_and_wrong_sha_change_nothing(self):
@@ -322,11 +336,11 @@ class PullRequestCiTest(HarnessCase):
     def test_workflow_settings(self):
         text = (REPO / ".github" / "workflows" / "changelog.yml").read_text(encoding="utf-8")
         for expected in ("fetch-depth: 2", "persist-credentials: false", "contents: read", "edited",
-                         "PR_TITLE: ${{ github.event.pull_request.title }}"):
+                         "PR_TITLE: ${{ github.event.pull_request.title }}", "PR_BODY: ${{ github.event.pull_request.body }}"):
             self.assertIn(expected, text)
         self.assertNotIn("ref:", text)  # The default ref is the merge commit.
         self.assertNotIn("pull_request_target", text)
-        self.assertEqual(text.count("github.event"), 1)  # Never interpolated into a script.
+        self.assertEqual(text.count("github.event"), 2)  # Never interpolated into a script.
 
 
 if __name__ == "__main__":
