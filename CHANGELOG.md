@@ -1,0 +1,80 @@
+# Cambios
+
+Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
+
+## 1.7.0 - 2026-12-22
+
+### Novedades
+
+- Hay una lista de cambios por versiones, escrita para quien usa el harness.
+- Al abrir o retomar una sesión, Claude te avisa si hay una versión nueva sin instalar y te pregunta si la instala o lo dejas para otro día.
+
+### Mejoras
+
+- Al actualizar ves qué cambia en lenguaje normal. El código solo se muestra si lo pides.
+- La instalación resume lo que ha hecho. El detalle archivo por archivo se ve con `./install.sh --verbose`.
+- Si descargas cambios a mano y olvidas instalarlos, el harness lo detecta y te lo dice.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update`. Esta primera vez todavía verás el código de los cambios, porque se ejecuta la versión anterior.
+- Cuando termine, abre una sesión nueva de Claude Code.
+
+## 1.6.0 - 2026-12-22
+
+### Novedades
+
+- Dos ayudantes nuevos para programar: uno escribe el código y sus pruebas, y otro lo comprueba por separado, también en el navegador. Puedes llamarlos con `/code` y `/qa`.
+- Las pruebas de navegador usan usuarios inventados y no acceden al tuyo.
+
+## 1.5.0 - 2026-12-22
+
+### Novedades
+
+- Los cambios que propone Claude los revisa Codex, si lo tienes instalado, para que no revise el mismo que ha programado. Antes de enviar el código de un proyecto a OpenAI te pide permiso.
+
+### Mejoras
+
+- El revisor de Claude, que queda como alternativa, ya no puede leer tus archivos privados.
+
+### Qué tienes que hacer
+
+- Si quieres usar Codex, instálalo e inicia sesión con `codex login`. Sin él todo sigue funcionando.
+
+## 1.4.0 - 2026-12-22
+
+### Novedades
+
+- Al iniciar una sesión se borran solas las ramas de trabajo ya fusionadas en GitHub. Ante cualquier duda, se conservan.
+
+### Qué tienes que hacer
+
+- Para que funcione, necesitas la herramienta `gh` de GitHub con la sesión iniciada.
+
+## 1.3.0 - 2026-12-22
+
+### Mejoras
+
+- Los pull requests siguen la plantilla de cada proyecto o, si no tiene, una común del harness.
+
+## 1.2.0 - 2026-12-22
+
+### Novedades
+
+- Un revisor independiente comprueba los pull requests sin modificar nada. También puedes pedirlo con `/pr-review`.
+
+## 1.1.0 - 2026-12-22
+
+### Mejoras
+
+- Claude usa un modelo más potente para planificar y uno más económico para el resto, según la tarea.
+- Si ya habías elegido un modelo, el instalador lo respeta y te avisa. Al desinstalar solo quita lo que añadió él.
+
+## 1.0.0 - 2026-12-22
+
+### Novedades
+
+- Primera versión, instalable en cualquier ordenador con `./install.sh`: pautas comunes para todos tus proyectos y skills para ahorrar texto, pensar ideas antes de construir y buscar skills nuevas.
+- Un ayudante que se ocupa de Git, con protección contra operaciones destructivas, y control del formato de los mensajes de commit.
+- Conexión opcional con un vault de Obsidian.
+- Puedes comprobar la instalación, actualizarla y desinstalarla recuperando lo que tenías.

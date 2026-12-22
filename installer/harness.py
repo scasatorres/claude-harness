@@ -1,9 +1,14 @@
 """Installer for claude-harness. Standard library only."""
 import argparse
+import collections
+import datetime
 import filecmp
 import json
 import os
+import re
+import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -14,8 +19,17 @@ BLOCK_START = "<!-- claude-harness:start -->"
 BLOCK_END = "<!-- claude-harness:end -->"
 HOOK_COMMAND = 'sh "$HOME/.claude/hooks/caveman_reminder.sh"'
 CLEANUP_COMMAND = 'python3 -I "$HOME/.claude/hooks/clean_branches_hook.py" 2>/dev/null || true'
+UPDATE_COMMAND = 'python3 -I "$HOME/.claude/hooks/update_check_hook.py" 2>/dev/null || true'
 # Our SessionStart hooks: command and name shown to the user.
-SESSION_HOOKS = {HOOK_COMMAND: "el hook de inicio", CLEANUP_COMMAND: "el hook de limpieza de ramas"}
+SESSION_HOOKS = {HOOK_COMMAND: "el hook de inicio", CLEANUP_COMMAND: "el hook de limpieza de ramas",
+                 UPDATE_COMMAND: "el hook de aviso de actualizaciones"}
+HOOK_TIMEOUTS = {UPDATE_COMMAND: 8}  # Seconds; the rest use 5. It may wait for a fetch.
+FETCH_TIMEOUT = 3  # Seconds that a session start may wait for the remote.
+FETCH_INTERVAL = 300  # Seconds between fetches of the session hook.
+UNRECORDED_VERSION = "1.6.0"  # Last version that did not record itself in state.json.
+NOTICE_LIMIT = 3000  # Characters of changelog shown at session start.
+VERSION_HEADER = re.compile(r"## ([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}) - ([0-9]{4}-[0-9]{2}-[0-9]{2})\s*")
+SECTIONS = ("Novedades", "Mejoras", "Correcciones", "Qué tienes que hacer")
 TEMPLATE_DIR = "~/.config/git/template"
 MODEL = "opusplan"  # Opus in plan mode, Sonnet otherwise.
 VAULT_NOTES = {"Pautas globales.md": "global.md", "Pautas del vault.md": "vault.md"}
@@ -37,6 +51,71 @@ def printable(text):
     return "".join(c if c in "\n\t" or c.isprintable() else repr(c)[1:-1] for c in text)
 
 
+Entry = collections.namedtuple("Entry", "version date body")
+
+
+def version_key(version):
+    return tuple(int(part) for part in version.split("."))
+
+
+def parse_changelog(text):
+    """Versions of a changelog, in file order. Anything else is ignored."""
+    entries, current = [], None
+    for line in (text or "").splitlines():
+        if line.startswith("## "):
+            match = VERSION_HEADER.fullmatch(line)
+            current = [match[1], match[2], []] if match else None
+            if current:
+                entries.append(current)
+        elif current:
+            current[2].append(line)
+    return [Entry(version, date, "\n".join(body).strip()) for version, date, body in entries]
+
+
+def changelog_errors(text):
+    """Problems of format, order or repeated versions."""
+    errors = [f"Cabecera no válida: {line}" for line in text.splitlines()
+              if line.startswith("## ") and not VERSION_HEADER.fullmatch(line)]
+    entries = parse_changelog(text)
+    if not entries:
+        errors.append("No hay ninguna versión.")
+    for newer, older in zip(entries, entries[1:]):
+        if version_key(newer.version) <= version_key(older.version):
+            errors.append(f"La versión {older.version} está repetida o desordenada.")
+    for entry in entries:
+        try:
+            datetime.date.fromisoformat(entry.date)
+        except ValueError:
+            errors.append(f"Fecha no válida en la {entry.version}: {entry.date}")
+        sections = [line[4:].strip() for line in entry.body.splitlines() if line.startswith("### ")]
+        if not sections or not entry.body.startswith("### "):
+            errors.append(f"La {entry.version} necesita sus cambios dentro de una sección.")
+        if len(sections) != len(set(sections)) or set(sections) - set(SECTIONS):
+            errors.append(f"Secciones repetidas o no admitidas en la {entry.version}.")
+    return errors
+
+
+def latest_version(entries):
+    return entries[0].version if entries else None
+
+
+def entries_after(entries, version):
+    return [e for e in entries if version is None or version_key(e.version) > version_key(version)]
+
+
+def is_newer(version, than):
+    return bool(version and than) and version_key(version) > version_key(than)
+
+
+def render(entries):
+    """Changelog entries as shown in a terminal. The text may come from the remote."""
+    blocks = []
+    for entry in entries:
+        body = re.sub(r"(?m)^### (.*)$", r"\1:", entry.body)
+        blocks.append(f"Versión {entry.version} ({entry.date})\n{body}")
+    return printable("\n\n".join(blocks))
+
+
 def same_content(a, b):
     if a.is_symlink() or not a.exists():
         return False
@@ -49,13 +128,17 @@ def same_content(a, b):
 
 
 class Harness:
-    def __init__(self, repo, home, ask=terminal_ask, out=print, dry_run=False, assume_yes=False):
+    def __init__(self, repo, home, ask=terminal_ask, out=print, dry_run=False, assume_yes=False, verbose=False):
         self.repo = Path(repo)
         self.home = Path(home)
         self.ask = ask
         self.out = out
         self.dry_run = dry_run
         self.assume_yes = assume_yes
+        self.verbose = verbose
+        self.quiet = False  # Count the changes instead of listing each one.
+        self.summary = collections.Counter()
+        self.news_shown = False  # update() already listed what the new version brings.
         self.data = self.home / ".config" / "claude-harness"
         self.config_file = self.data / "config.json"
         self.state_file = self.data / "state.json"
@@ -93,19 +176,26 @@ class Harness:
     def write_json(self, path, value):
         self.write_text(path, json.dumps(value, indent=2, ensure_ascii=False) + "\n")
 
-    def do(self, description, action):
+    def do(self, description, action, kind="setting"):
         self.changes += 1
-        self.out(("[simulación] " if self.dry_run else "") + description)
+        if self.quiet:
+            self.summary[kind] += 1
+        else:
+            self.out(("[simulación] " if self.dry_run else "") + description)
         if not self.dry_run:
             action()
 
     def confirm(self, question):
         return self.assume_yes or self.ask(f"{question} [s/N]").lower() in ("s", "si", "sí", "y", "yes")
 
-    def git(self, *args, cwd=None, check=True):
+    def git_env(self):
         env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
         env["HOME"] = str(self.home)
-        result = subprocess.run(["git", *args], cwd=cwd, env=env, text=True, capture_output=True, errors="replace")
+        return env
+
+    def git(self, *args, cwd=None, check=True):
+        result = subprocess.run(["git", *args], cwd=cwd, env=self.git_env(), text=True, capture_output=True,
+                                errors="replace")
         if check and result.returncode:
             raise HarnessError(f"git {' '.join(args)}: {result.stderr.strip()}")
         return result.stdout.strip() if result.returncode == 0 else None
@@ -247,7 +337,7 @@ class Harness:
             self.record(path, source, backup)
             path.symlink_to(source)
 
-        self.do(f"Enlazar {path}", create)
+        self.do(f"Enlazar {path}", create, "link")
 
     def record(self, path, source, backup):
         if not self.dry_run:
@@ -272,7 +362,7 @@ class Harness:
             del self.state["links"][str(path)]
             self.write_json(self.state_file, self.state)
 
-        self.do(f"Quitar {path}" + (" y restaurar la copia" if entry["backup"] else ""), remove)
+        self.do(f"Quitar {path}" + (" y restaurar la copia" if entry["backup"] else ""), remove, "unlink")
 
     # --- Vault ---------------------------------------------------------------
 
@@ -355,7 +445,7 @@ class Harness:
 
     # --- Commands ------------------------------------------------------------
 
-    def install(self, vault=None, no_vault=False, auto_push=None, allow_worktree=False):
+    def install(self, vault=None, no_vault=False, auto_push=None, allow_worktree=False, news=True):
         if (self.repo / ".git").is_file() and not allow_worktree:
             raise HarnessError("Esto es un worktree temporal. Instala desde el repositorio principal.")
         # Validate everything before the first change.
@@ -364,6 +454,13 @@ class Harness:
         before, old_block, after = self.split_claude_md()
         self.choose_vault(vault, no_vault, auto_push)
         links = self.links()
+        entries = self.local_changelog()
+        version = latest_version(entries)
+        previous = self.installed_version()
+        updated = is_newer(version, previous)
+        if updated and news:
+            self.out(f"Novedades desde la {previous}:\n\n{render(entries_after(entries, previous))}\n")
+        self.quiet = not (self.verbose or self.dry_run)
 
         if self.read_json(self.config_file, {}) != self.config:
             self.do("Guardar la configuración local", lambda: self.write_json(self.config_file, self.config))
@@ -391,7 +488,16 @@ class Harness:
                                  "instalará solo en repositorios nuevos.")
         if self.git("config", "--global", "--get", "core.hooksPath", check=False):
             self.warnings.append("core.hooksPath está configurado: Git ignorará el hook commit-msg.")
-        self.finish("Instalado. Abre una sesión nueva de Claude Code." if self.changes else "Todo estaba al día.")
+        if not self.dry_run and version and self.state.get("installed_version") != version:
+            self.state["installed_version"] = version
+            self.write_json(self.state_file, self.state)
+        if updated:
+            message = f"Actualizado a la {version}. Abre una sesión nueva de Claude Code."
+        elif self.changes:
+            message = "Instalado. Abre una sesión nueva de Claude Code."
+        else:
+            message = "Todo estaba al día."
+        self.finish(message)
 
     def install_settings(self, settings):
         """Add the missing hooks and the default model with a single write and backup."""
@@ -400,7 +506,8 @@ class Harness:
         for command, name in SESSION_HOOKS.items():
             if not self.has_hook(settings, command):
                 clean.setdefault("hooks", {}).setdefault("SessionStart", []).append(
-                    {"hooks": [{"type": "command", "command": command, "timeout": 5}]})
+                    {"hooks": [{"type": "command", "command": command,
+                                "timeout": HOOK_TIMEOUTS.get(command, 5)}]})
                 added.append(name)
         set_model = "model" not in settings
         if set_model:
@@ -428,6 +535,11 @@ class Harness:
         return value in (TEMPLATE_DIR, str(self.home / TEMPLATE_DIR[2:]))
 
     def finish(self, message):
+        labels = {"link": ("enlace creado", "enlaces creados"), "unlink": ("enlace quitado", "enlaces quitados"),
+                  "setting": ("ajuste aplicado", "ajustes aplicados")}
+        parts = [f"{self.summary[k]} {labels[k][self.summary[k] > 1]}" for k in labels if self.summary[k]]
+        if parts:
+            self.out(f"Cambios: {', '.join(parts)}.")
         for warning in self.warnings:
             self.out(f"Aviso: {warning}")
         self.out("Simulación terminada: no se ha cambiado nada." if self.dry_run else message)
@@ -450,6 +562,7 @@ class Harness:
         settings = self.read_json(self.settings_file, {})
         report(self.has_hook(settings, HOOK_COMMAND), "Hook de inicio en settings.json")
         report(self.has_hook(settings, CLEANUP_COMMAND), "Hook de limpieza de ramas en settings.json")
+        report(self.has_hook(settings, UPDATE_COMMAND), "Hook de aviso de actualizaciones en settings.json")
         model = settings.get("model", MODEL)
         if model != MODEL:
             self.out(f"aviso  Modelo {model}, elegido por ti: la política de modelos necesita {MODEL}")
@@ -481,8 +594,10 @@ class Harness:
             removed.append(f"el modelo {MODEL}")
         if removed:
             self.do(f"Quitar {', '.join(removed)}", lambda: self.write_json(self.settings_file, clean))
-        if not self.dry_run and self.state.pop("model_set", None):
-            self.write_json(self.state_file, self.state)
+        if not self.dry_run:
+            forgotten = [self.state.pop(key, None) for key in ("model_set", "installed_version", "postponed")]
+            if any(forgotten):
+                self.write_json(self.state_file, self.state)
         if block:
             text = before.rstrip("\n") + ("\n" if before.strip() else "") + after.lstrip("\n")
             self.do("Quitar el bloque de CLAUDE.md", lambda: (
@@ -492,30 +607,205 @@ class Harness:
             self.do("Quitar init.templateDir", lambda: self.git("config", "--global", "--unset", "init.templateDir"))
         self.finish(f"Desinstalado. La configuración y las copias restantes siguen en {self.data}")
 
+    # --- Updates -------------------------------------------------------------
+
+    def local_changelog(self):
+        path = self.repo / "CHANGELOG.md"
+        return parse_changelog(path.read_text(encoding="utf-8", errors="replace")) if path.is_file() else []
+
+    def changelog_at(self, commit):
+        return parse_changelog(self.git("show", f"{commit}:CHANGELOG.md", cwd=self.repo, check=False))
+
+    def installed_version(self):
+        """Version of the last completed install, or None if the harness is not installed."""
+        return self.state.get("installed_version") or (UNRECORDED_VERSION if self.state["links"] else None)
+
+    def install_pending(self):
+        """True if a newer version was downloaded but never installed."""
+        return is_newer(latest_version(self.local_changelog()), self.installed_version())
+
+    def is_ancestor(self, commit, of):
+        return self.git("merge-base", "--is-ancestor", commit, of, cwd=self.repo, check=False) is not None
+
+    def blocker(self):
+        """Why the harness cannot be updated as it is now, or None."""
+        if self.git("symbolic-ref", "--short", "HEAD", cwd=self.repo, check=False) != "main":
+            return "El harness debe estar en la rama main para actualizarse."
+        if self.git("--no-optional-locks", "status", "--porcelain", cwd=self.repo):
+            return "Hay cambios sin guardar en el harness. Haz commit antes de actualizar."
+        return None
+
+    def require_updatable(self):
+        reason = self.blocker()
+        if reason:
+            raise HarnessError(reason)
+
+    def require_fast_forward(self, target):
+        if not self.is_ancestor("HEAD", target):
+            raise HarnessError("main ha divergido del remoto. Resuélvelo a mano antes de actualizar.")
+
+    def fetch_quietly(self, timeout):
+        """Fetch origin/main without ever asking for credentials. False if it fails or takes too long."""
+        env = self.git_env()
+        ssh = env.get("GIT_SSH_COMMAND") \
+            or self.git("config", "--get", "core.sshCommand", cwd=self.repo, check=False) \
+            or shlex.quote(env.get("GIT_SSH") or "ssh")
+        env.update(GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="", SSH_ASKPASS="", SSH_ASKPASS_REQUIRE="never",
+                   GCM_INTERACTIVE="never", GIT_SSH_COMMAND=f"{ssh} -o BatchMode=yes")
+        # Its own session: no terminal to prompt on, and a group to kill with its children.
+        process = subprocess.Popen(
+            ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "fetch", "--quiet", "--no-tags",
+             "origin", "+refs/heads/main:refs/remotes/origin/main"],
+            cwd=self.repo, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            return process.wait(timeout) == 0
+        except subprocess.TimeoutExpired:
+            # SIGTERM first, so that Git removes its lock files.
+            for signal_number in (signal.SIGTERM, signal.SIGKILL):
+                try:
+                    os.killpg(process.pid, signal_number)
+                    process.wait(0.5)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+            return False
+
     def update(self):
-        """Fast-forward main to a commit whose full diff the user has just reviewed."""
+        """Fast-forward main to a commit that the user has just approved. True if install must run."""
         repo = self.repo
-        if self.git("symbolic-ref", "--short", "HEAD", cwd=repo, check=False) != "main":
-            raise HarnessError("El harness debe estar en la rama main para actualizarse.")
-        if self.git("status", "--porcelain", cwd=repo):
-            raise HarnessError("Hay cambios sin guardar en el harness. Haz commit antes de actualizar.")
+        self.require_updatable()
         self.git("fetch", "origin", "main", cwd=repo)
         target = self.git("rev-parse", "FETCH_HEAD", cwd=repo)
-        if self.git("merge-base", "--is-ancestor", target, "HEAD", cwd=repo, check=False) is not None:
+        if self.is_ancestor(target, "HEAD"):
+            if self.install_pending():
+                self.out("Hay una versión descargada sin instalar.")
+                return True
+            version = latest_version(self.local_changelog())
+            self.out("Ya tienes la última versión" + (f" ({version})." if version else "."))
+            return False
+        self.require_fast_forward(target)
+
+        current = self.installed_version() or latest_version(self.local_changelog())
+        entries = entries_after(self.changelog_at(target), current)
+        if entries:
+            have = f"Tienes la {current}. " if current else ""
+            self.out(f"{have}Disponible la {latest_version(entries)}.\n\n{render(entries)}\n")
+        else:
+            self.out("Solo hay cambios internos.")
+        self.out("Estos cambios dan instrucciones a Claude y ejecutan código en tu ordenador.")
+        while True:
+            answer = self.ask("¿Aplicar (a), ver el código (v) o cancelar (c)?").lower()
+            if answer in ("a", "aplicar"):
+                break
+            if answer not in ("v", "ver"):
+                raise HarnessError("Actualización cancelada. No se ha aplicado nada.")
+            # --text and --no-textconv: attributes in the repository must not hide changes.
+            for args in (("log", "--format=%h %an: %s", f"HEAD..{target}"),
+                         ("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--text", "--stat",
+                          "HEAD", target),
+                         ("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--text", "HEAD", target)):
+                self.out(printable(self.git(*args, cwd=repo)) + "\n")
+        self.git("merge", "--ff-only", target, cwd=repo)
+        self.news_shown = True
+        return True
+
+    def approve(self, sha):
+        """Apply without questions the commit that the user approved. True if install must run."""
+        self.require_updatable()
+        if not self.fetch_quietly(60):
+            raise HarnessError("No se ha podido descargar la actualización (sin red o sin acceso al remoto). "
+                               "No se ha aplicado nada.")
+        head = self.git("rev-parse", "HEAD", cwd=self.repo)
+        target = self.git("rev-parse", "refs/remotes/origin/main", cwd=self.repo)
+        downloaded = self.is_ancestor(target, "HEAD")
+        if sha != target and not (downloaded and sha == head):
+            raise HarnessError("La actualización disponible ya no es la que aprobaste. No se ha aplicado nada.")
+        if downloaded:
+            if self.install_pending():
+                return True
             self.out("Ya tienes la última versión.")
             return False
-        if self.git("merge-base", "--is-ancestor", "HEAD", target, cwd=repo, check=False) is None:
-            raise HarnessError("main ha divergido del remoto. Resuélvelo a mano antes de actualizar.")
-        # --text and --no-textconv: attributes in the repository must not hide changes.
-        for args in (("log", "--format=%h %an: %s", f"HEAD..{target}"),
-                     ("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--text", "--stat", "HEAD", target),
-                     ("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--text", "HEAD", target)):
-            self.out(printable(self.git(*args, cwd=repo)) + "\n")
-        self.out("Estos cambios dan instrucciones a Claude y ejecutan código en tu ordenador.")
-        if self.ask("¿Los has revisado y quieres aplicarlos? [s/N]").lower() not in ("s", "si", "sí", "y", "yes"):
-            raise HarnessError("Actualización cancelada. No se ha aplicado nada.")
-        self.git("merge", "--ff-only", target, cwd=repo)
+        self.require_fast_forward(sha)
+        self.git("merge", "--ff-only", sha, cwd=self.repo)
         return True
+
+    def postpone(self, sha):
+        """Do not offer this commit again until tomorrow."""
+        if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha):
+            raise HarnessError("Identificador de actualización no válido.")
+        self.state["postponed"] = {"sha": sha, "date": time.strftime("%Y-%m-%d")}
+        self.write_json(self.state_file, self.state)
+        self.out("Actualización pospuesta hasta mañana.")
+
+    def update_notice(self):
+        """Output of the SessionStart hook if there is a version to install, else None."""
+        if not (self.repo / ".git").exists():
+            return None
+        stamp = self.data / "update-fetch"
+        if not (stamp.exists() and 0 <= time.time() - stamp.stat().st_mtime < FETCH_INTERVAL):
+            self.data.mkdir(parents=True, exist_ok=True)
+            stamp.touch()
+            self.fetch_quietly(FETCH_TIMEOUT)
+
+        # Without network, this compares with what was last downloaded.
+        head = self.git("rev-parse", "HEAD", cwd=self.repo)
+        remote = self.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/main",
+                          cwd=self.repo, check=False)
+        ahead = bool(remote) and not self.is_ancestor(remote, "HEAD")
+        entries = self.local_changelog()
+        local = latest_version(entries)
+        current = self.installed_version() or local
+        available = self.changelog_at(remote) if ahead else []
+        new_remote = is_newer(latest_version(available), current)
+        if not (new_remote or self.install_pending()):
+            return None
+        sha = remote if ahead else head
+        if self.state.get("postponed") == {"sha": sha, "date": time.strftime("%Y-%m-%d")}:
+            return None
+
+        missing = entries_after(available if new_remote else entries, current)
+        version = latest_version(missing)
+        news = render(missing)
+        if len(news) > NOTICE_LIMIT:
+            news = news[:NOTICE_LIMIT].rstrip() + "\n[…] Lista recortada: el resto está en CHANGELOG.md."
+        state = "disponible" if new_remote else "descargada pero sin instalar"
+        message = f"claude-harness: tienes la {current} y está {state} la {version}.\n\n{news}"
+        reason = self.blocker()
+        if not reason and ahead and not self.is_ancestor("HEAD", remote):
+            reason = "main ha divergido del remoto. Resuélvelo a mano antes de actualizar."
+        if reason:
+            return {"systemMessage": f"{message}\n\nNo se puede actualizar ahora: {reason}"}
+        return {"systemMessage": message,
+                "hookSpecificOutput": {"hookEventName": "SessionStart",
+                                       "additionalContext": self.update_instructions(current, version, sha)}}
+
+    def update_instructions(self, current, version, sha):
+        """What Claude must do. No changelog text: it is not approved yet and must not instruct Claude."""
+        install = shlex.quote(str(self.repo / "install.sh"))
+        guidelines = [str(self.repo / "guidelines" / "global.md")]
+        if self.config["vault"]:
+            guidelines.append(str(self.repo / "guidelines" / "vault.md"))
+        return "\n".join((
+            f"claude-harness tiene una actualización pendiente: versión instalada {current}, nueva {version}. "
+            "El usuario ya ve las novedades en un aviso.",
+            "Antes de atender su primera petición, pregúntale con AskUserQuestion: actualizar ahora o posponer.",
+            f"- Actualizar ahora: ejecuta `{install} update --approve {sha}`.",
+            f"- Posponer: ejecuta `{install} update --postpone {sha}`.",
+            f"Si la actualización termina bien, vuelve a leer las pautas ({', '.join(guidelines)}) y pide al "
+            "usuario que escriba /restart (o /exit y después `claude --continue`) para cargar lo nuevo.",
+            "Si falla, explica el motivo. Si hacía falta responder una pregunta o no terminó la instalación, "
+            f"pide al usuario que ejecute {install} en su terminal. No respondas por él.",
+            "Después, sigue con su petición.",
+            "Si estás en modo plan, hazlo al salir de él. Si no puedes preguntar al usuario (por ejemplo, "
+            "con `claude -p`), ignora este aviso.",
+        ))
+
+
+def session_start(repo, home, event):
+    """Entry point of the SessionStart hook."""
+    if event.get("source") not in ("startup", "resume"):
+        return None
+    return Harness(repo, home).update_notice()
 
 
 def parse(argv):
@@ -530,10 +820,17 @@ def parse(argv):
                       help="permite push sin preguntar al remoto actual del vault")
     push.add_argument("--no-vault-auto-push", dest="auto_push", action="store_false",
                       help="vuelve a pedir permiso antes de cada push del vault")
+    parser.add_argument("--verbose", action="store_true", help="detalla cada cambio de la instalación")
+    consent = parser.add_mutually_exclusive_group()
+    consent.add_argument("--approve", metavar="SHA", help="update: aplica ese commit sin preguntar (lo usa Claude)")
+    consent.add_argument("--postpone", metavar="SHA", help="update: no vuelve a avisar de ese commit hasta mañana")
     parser.add_argument("--allow-worktree", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--no-news", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.command == "update" and (args.yes or args.dry_run):
         parser.error("update siempre pide revisar los cambios: no admite --yes ni --dry-run")
+    if args.command != "update" and (args.approve is not None or args.postpone is not None):
+        parser.error("--approve y --postpone solo valen para update")
     if args.command != "install" and (args.vault or args.no_vault or args.auto_push is not None):
         parser.error("las opciones del vault solo valen para install")
     return args
@@ -543,16 +840,31 @@ def main(argv=None):
     args = parse(argv)
     repo = Path(__file__).resolve().parent.parent
     try:
-        harness = Harness(repo, Path.home(), dry_run=args.dry_run, assume_yes=args.yes)
+        harness = Harness(repo, Path.home(), dry_run=args.dry_run, assume_yes=args.yes, verbose=args.verbose)
         if args.command == "install":
-            harness.install(args.vault, args.no_vault, args.auto_push, args.allow_worktree)
+            harness.install(args.vault, args.no_vault, args.auto_push, args.allow_worktree, not args.no_news)
         elif args.command == "status":
             return harness.status()
         elif args.command == "uninstall":
             harness.uninstall()
-        elif harness.update():
-            # A new process, so that the updated installer runs.
-            return subprocess.call([str(repo / "install.sh")])
+        elif args.postpone is not None:
+            harness.postpone(args.postpone)
+        else:
+            approved = args.approve is not None
+            if not (harness.approve(args.approve) if approved else harness.update()):
+                return 0
+            # A new process, so that the updated installer runs. Approved news were shown by the
+            # session notice; a version downloaded by hand has not shown them yet.
+            command = [str(repo / "install.sh")] + (["--verbose"] if args.verbose else [])
+            if approved or harness.news_shown:
+                command.append("--no-news")
+            sys.stdout.flush()
+            # Without a terminal the installer stops at any question instead of answering it.
+            code = subprocess.call(command, stdin=subprocess.DEVNULL if approved else None)
+            if code and approved:
+                print(f"La instalación no ha terminado y la versión sigue pendiente. "
+                      f"Ejecuta {shlex.quote(str(repo / 'install.sh'))} en tu terminal.", file=sys.stderr)
+            return code
     except HarnessError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
