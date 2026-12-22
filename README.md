@@ -44,6 +44,7 @@ Para actualizar, usa `update` en lugar de `git pull`: con enlaces, `git pull` ac
 | `"model": "opusplan"` en `settings.json` | Usa Opus en modo plan y Sonnet en el resto. |
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano, y `clean_branches.py`. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
+| `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |
 | `git/hooks/commit-msg` | Rechaza commits que no sigan Conventional Commits. |
 | `third_party/` | Skills `caveman`, `grilling`, `grill-me` y `find-skills`, con versión fija. |
 
