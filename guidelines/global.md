@@ -81,7 +81,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Pasar al revisor solo el pull request y, en la segunda ronda, los hallazgos anteriores, sin justificar el código.
 - Tras corregir, repetir la revisión sobre lo que ha cambiado: hasta dos rondas automáticas siempre que haga falta. A partir de ahí, valorar la confianza en que se necesita otra (alta, media o baja): si es alta, lanzarla sin preguntar; si no, no lanzarla y decir el nivel y el motivo.
 - Es alta si se ha corregido un hallazgo `bloqueante` o `importante`, o si hay lógica, permisos o reglas nuevas que nadie ha revisado. Las precisiones de redacción y los arreglos menores no bastan. La ronda es automática.
-- El push de las correcciones de una revisión a la rama de un pull request propio ya abierto es automático: añadir `AUTHORIZED: push` y avisar de lo subido. No vale para `main` o `master`, pushes forzados, pull requests de terceros, abrir un pull request ni cambios que no salgan de la revisión.
+- El push de las correcciones de una revisión a la rama de un pull request propio ya abierto es automático: comprobar con `git log origin/<rama>..HEAD` que solo se suben esas correcciones, añadir `AUTHORIZED: push` y avisar de lo subido. No vale para `main` o `master`, pushes forzados, pull requests de terceros, abrir un pull request ni cambios que no salgan de la revisión.
 - Mostrar el resultado en la conversación. Comentar en GitHub solo con permiso.
 - Claude ejecuta; Codex solo valida: devuelve un informe de texto. No edita, no ejecuta código, no comenta ni decide la fusión.
 - El revisor no edita, no aprueba ni fusiona.
