@@ -112,7 +112,7 @@ class InstallTest(HarnessCase):
         settings = json.loads(self.settings.read_text())
         self.assertEqual(settings["theme"], "dark")
         self.assertEqual(settings["hooks"]["SessionStart"][0], other)
-        self.assertEqual(len(settings["hooks"]["SessionStart"]), 3)
+        self.assertEqual(len(settings["hooks"]["SessionStart"]), 4)
         self.assertEqual(settings["hooks"]["Stop"], [other])
         self.assertTrue(self.claude_md.read_text().startswith("# Mine\n\n" + module.BLOCK_START))
 
@@ -232,7 +232,7 @@ class ModelTest(HarnessCase):
 
     def test_hook_and_model_share_one_write_and_backup(self):
         self.write_settings({"theme": "dark"})
-        self.install()
+        self.install(verbose=True)
         lines = [line for line in self.output if str(self.settings) in line]
         self.assertEqual(len(lines), 1, lines)
         backups = list((self.home / ".config" / "claude-harness" / "backups").rglob("settings.json"))
@@ -388,10 +388,10 @@ class UpdateTest(HarnessCase):
         self.commit("feat: two")
         old = self.head(self.clone)
         with self.assertRaisesRegex(HarnessError, "cancelada"):
-            self.harness(("n",), repo=self.clone).update()
+            self.harness(("v", "n"), repo=self.clone).update()
         self.assertEqual(self.head(self.clone), old)
         self.assertIn("+two\\x1b[2K hidden", "\n".join(self.output))
-        self.assertTrue(self.harness(("s",), repo=self.clone).update())
+        self.assertTrue(self.harness(("a",), repo=self.clone).update())
         self.assertEqual(self.head(self.clone), self.head(self.upstream))
 
     def test_refuses_unsafe_states(self):

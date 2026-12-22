@@ -25,10 +25,20 @@ El instalador crea enlaces hacia esta carpeta. Si la mueves, ejecuta `./install.
 | --- | --- |
 | `./install.sh` | Instala o repara. Se puede repetir sin duplicar nada. |
 | `./install.sh status` | Comprueba la instalación. |
-| `./install.sh update` | Muestra los cambios nuevos y los aplica si los apruebas. |
+| `./install.sh update` | Muestra las novedades de cada versión que te falta y las aplica si las apruebas. |
 | `./install.sh uninstall` | Quita el harness y restaura las copias. |
 
-Para actualizar, usa `update` en lugar de `git pull`: con enlaces, `git pull` activa el código nuevo sin que lo revises.
+Para actualizar, usa `update` en lugar de `git pull`: con enlaces, `git pull` activa el código nuevo sin que lo revises. Si ya has hecho `git pull`, `update` o `./install.sh` completan la instalación y te enseñan las novedades.
+
+## Actualizaciones
+
+Lo que trae cada versión está en [`CHANGELOG.md`](CHANGELOG.md). `update` lo resume y pregunta: aplicar, ver el código o cancelar. El resumen lo escribe quien publica los cambios: antes de aplicar, mira el código si no confías en el remoto, porque la actualización ejecuta código en tu ordenador.
+
+Al abrir o retomar una sesión, un hook comprueba si hay una versión sin instalar (espera al remoto 3 segundos como máximo, sin pedir credenciales, y como mucho una vez cada 5 minutos). Si la hay, ves las novedades y Claude te pregunta si actualiza o lo pospone hasta el día siguiente. Claude no puede reiniciar la sesión: al terminar te pedirá que escribas `/restart`, o `/exit` y `claude --continue`. No avisa de cambios internos.
+
+Claude usa `./install.sh update --approve <commit>`, que solo aplica si el remoto sigue en ese commit, y `--postpone <commit>`. Si la instalación necesita una respuesta tuya, se detiene y tienes que ejecutar `./install.sh` en la terminal.
+
+La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run` los detallan.
 
 ## Qué instala
 
@@ -43,6 +53,7 @@ Para actualizar, usa `update` en lugar de `git pull`: con enlaces, `git pull` ac
 | `claude/hooks/caveman_reminder.sh` | Recuerda activar `caveman` al iniciar cada sesión. |
 | `"model": "opusplan"` en `settings.json` | Usa Opus en modo plan y Sonnet en el resto. |
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano, y `clean_branches.py`. |
+| `claude/hooks/update_check_hook.py` | Avisa al iniciar la sesión de las versiones sin instalar. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
 | `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |
 | `claude/agents/coder.md` | Subagente con Sonnet que implementa los cambios y sus tests unitarios. |
