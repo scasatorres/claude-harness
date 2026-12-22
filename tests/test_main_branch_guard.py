@@ -168,6 +168,19 @@ class ResolutionTest(GuardCase):
         ), cwd=main)
         self.expect("ask", [f"git -C {main} commit -m x"], cwd=feat)
 
+    def test_tracking_a_remote_main_is_followed(self):
+        self.expect("ask", (
+            "git switch -t origin/main && git commit -m x", "git switch --track origin/main && git commit -m x",
+            "git checkout --track origin/main && git commit -m x",
+        ), self.feat)
+
+    def test_commands_that_create_no_commit_add_no_prompt(self):
+        self.expect(None, (
+            "git merge --squash feat/x", "git merge --no-commit feat/x", "git cherry-pick -n HEAD",
+            "git revert --no-commit HEAD",
+        ), self.main)
+        self.expect("ask", ("git merge --squash feat/x && git commit -m x",), self.main)
+
     def test_branch_switches_are_followed(self):
         self.expect(None, (
             "git switch -c feat/y && git commit -m x", "git checkout -b feat/y && git commit -m x",

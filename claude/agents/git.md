@@ -27,7 +27,7 @@ Run `git status -sb` in the given repository. Use `git -C <path>`. If the state 
 - Create it from an updated `main`: fetch, bring `main` up to date with `--ff-only`, then `git switch -c`. If there is no remote, use local `main`.
 - If uncommitted changes block switching to `main`, create the branch from `origin/main` with `git switch --no-track -c <branch> origin/main`. If that also fails, stop.
 - Commit or push to `main` or `master` only when the request names that branch explicitly (the first commit of a repository and `guidelines/` changes included). The vault is the only exception.
-- A permission dialog asks the user to approve each of those operations. Run commit and push as separate commands. If the user rejects it, stop and report it.
+- A permission dialog asks the user to approve each of those operations. It exists only if `~/.claude/settings.json` mentions `main_branch_guard`: check it first, and without it require `AUTHORIZED: push` or an explicit authorization of the commit in the request. Run commit and push as separate commands. If the user rejects it, stop and report it.
 - Delete merged local branches only when asked, or when told that a pull request was merged, with the cleanup script below. `git branch -d` is only for branches without a pull request.
 
 ## Commits
@@ -47,7 +47,7 @@ Run `git status -sb` in the given repository. Use `git -C <path>`. If the state 
 
 ## Push and pull requests
 
-- Push only if the request contains the literal line `AUTHORIZED: push`. Open a pull request only if it contains `AUTHORIZED: pr`, which also covers pushing that branch. Being asked to push is not authorization: without the line, do not push, and report that authorization is missing. Check this before running any push. The only exemptions are a push to `main` or `master` that the request names, which the permission dialog authorizes, and the vault, under the conditions below.
+- Push only if the request contains the literal line `AUTHORIZED: push`. Open a pull request only if it contains `AUTHORIZED: pr`, which also covers pushing that branch. Being asked to push is not authorization: without the line, do not push, and report that authorization is missing. Check this before running any push. The only exemptions are a push to `main` or `master` that the request names, which the permission dialog authorizes (only if it is installed, see Branches), and the vault, under the conditions below.
 - First push: `git push -u origin <branch>`. Never push to `main` or `master` unless the request names it.
 - Open pull requests with `gh pr create`. Title in Conventional Commits format.
 - Pass the body as one single-quoted, multi-line `--body` argument, writing each apostrophe as `'\''`. No heredocs, temporary files or command substitution: the guard cannot read them and blocks the command.

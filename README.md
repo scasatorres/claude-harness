@@ -65,7 +65,7 @@ La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run
 | `git/hooks/commit-msg` | Rechaza commits que no sigan Conventional Commits. |
 | `third_party/` | Skills `caveman`, `grilling`, `grill-me` y `find-skills`, con versión fija. |
 
-El control de `main` y `master` reconoce las formas habituales: si no puede saber la rama o el destino, pregunta. No detecta alias, scripts que llamen a Git por dentro, `gh api` ni `git update-ref`. No afecta a lo que ejecutes en tu terminal y, si agota su límite de tiempo, Claude Code deja pasar el comando.
+El control de `main` y `master` reconoce las formas habituales: si no puede saber la rama o el destino, pregunta. No detecta alias, scripts que llamen a Git por dentro, `gh api` ni `git update-ref`, ni `git rebase`, `git reset`, `git branch -f main` o `git fetch . x:main`, que mueven `main` sin crear un commit directo. No afecta a lo que ejecutes en tu terminal y, si agota su límite de tiempo, Claude Code deja pasar el comando.
 
 El hook `commit-msg` se instala solo en los repositorios que crees o clones después. En uno existente, ejecuta `git init` dentro: no borra nada. No actúa en proyectos que usen `core.hooksPath`, como los que tienen Husky.
 

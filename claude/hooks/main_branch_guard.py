@@ -206,6 +206,11 @@ class Analyzer:
         if (sub in ("merge", "pull") and "--ff-only" in found
                 and not {"--no-ff", "--ff", "--rebase", "-r"} & set(found)):
             return None
+        # These only prepare the changes: the later `git commit` is what asks.
+        if sub in ("merge", "pull") and {"--squash", "--no-commit"} & set(found) and "--commit" not in found:
+            return None
+        if sub in ("cherry-pick", "revert") and {"-n", "--no-commit"} & set(found):
+            return None
         branch = self.branch(state)
         first = self.query(state[0], "rev-parse", "-q", "--verify", "HEAD") is None
         if (branch not in PROTECTED and not first) or (sub == "commit" and self.vault(state[0])):
@@ -387,6 +392,10 @@ class Analyzer:
             if "--" in args or len(rest) != 1:
                 return (lambda state: None) if args == ["-"] else None
             name = rest[0]
+            if {"--track", "-t"} & set(found):
+                # `--track origin/main` creates the local branch `main`.
+                name = re.sub(r"^(?:refs/)?(?:remotes/)?[^/]+/", "", name)
+                return lambda state: name
             if sub == "switch":
                 return lambda state: name
 
