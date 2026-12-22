@@ -15,6 +15,14 @@ class AgentContext(unittest.TestCase):
         for agent in ("coder", "qa", "pr-reviewer"):
             self.assertIn("omitClaudeMd: true", frontmatter(agent), agent)
 
+    def test_product_and_design_agents_omit_claude_md(self):
+        for agent in ("product-researcher", "idea-critic", "designer"):
+            self.assertIn("omitClaudeMd: true", frontmatter(agent), agent)
+
+    def test_product_agents_have_only_their_tools(self):
+        self.assertIn("tools: WebSearch, WebFetch", frontmatter("product-researcher"))
+        self.assertIn("tools: Read", frontmatter("idea-critic"))
+
     def test_git_keeps_claude_md_for_the_vault_remote(self):
         self.assertNotIn("omitClaudeMd: true", frontmatter("git"))
 

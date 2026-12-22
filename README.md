@@ -59,15 +59,33 @@ La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run
 | `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |
 | `claude/agents/coder.md` | Subagente con Sonnet que implementa los cambios y sus tests unitarios. |
 | `claude/agents/qa.md` | Subagente con Sonnet que escribe y ejecuta los demás tests, sin tocar el código de producción. |
-| `claude/hooks/role_guard.py` | Limita en `coder` y `qa` los comandos de Git y `gh`, los archivos que pueden editar y el acceso a tu navegador. No detiene escrituras hechas desde la terminal. |
+| `claude/hooks/role_guard.py` | Limita en `coder`, `qa` y `designer` los comandos de Git y `gh` y los archivos que pueden editar; en `qa` y `designer`, también el acceso a tu navegador. No detiene escrituras hechas desde la terminal. |
 | `claude/skills/browser-testing/` | Cómo escribir tests de navegador con Playwright y usuarios ficticios. |
 | `claude/skills/code/`, `claude/skills/qa/` | Skills `/code` y `/qa`, para lanzar esos subagentes a mano. |
+| `claude/skills/pm/` | Skill `/pm`: propone, puntúa, cuestiona y registra ideas de producto. |
+| `claude/agents/product-researcher.md` | Subagente con Sonnet que investiga en la web, sin acceso a tus archivos ni a la terminal. |
+| `claude/agents/idea-critic.md` | Subagente con Sonnet que intenta tumbar las ideas, sin red ni terminal. |
+| `claude/agents/designer.md` | Subagente con Sonnet que hace maquetas y las compara con lo construido. |
+| `claude/skills/design/`, `claude/skills/mobile-first-design/` | Skill `/design` y normas de diseño para móvil primero. |
 | `git/hooks/commit-msg` | Rechaza commits que no sigan Conventional Commits. |
-| `third_party/` | Skills `caveman`, `grilling`, `grill-me` y `find-skills`, con versión fija. |
+| `third_party/` | Skills `caveman`, `grilling`, `grill-me`, `find-skills`, `frontend-design`, `web-design-guidelines` y `review-animations`, con versión fija. |
 
 El control de `main` y `master` reconoce las formas habituales: si no puede saber la rama o el destino, pregunta. No detecta alias, scripts que llamen a Git por dentro, `gh api` ni `git update-ref`, ni `git rebase`, `git reset`, `git branch -f main` o `git fetch . x:main`, que mueven `main` sin crear un commit directo. No afecta a lo que ejecutes en tu terminal y, si agota su límite de tiempo, Claude Code deja pasar el comando.
 
 El hook `commit-msg` se instala solo en los repositorios que crees o clones después. En uno existente, ejecuta `git init` dentro: no borra nada. No actúa en proyectos que usen `core.hooksPath`, como los que tienen Husky.
+
+## Producto y diseño
+
+1. `/pm` no necesita que le des un problema: parte de `PRODUCT.md` (que dice si el proyecto es personal o para otros) y de las ideas ya anotadas. Investiga hasta cinco y te las presenta todas puntuadas: valor (1 a 5), esfuerzo (S, M, L) y confianza (Alta, Media, Baja; no es una probabilidad).
+2. Eliges cuáles siguen y solo esas pasan al crítico. En un proyecto personal la crítica es más corta y no hay métrica de éxito ni criterio de retirada. Cada idea queda registrada con el motivo: en el vault o, sin vault, en `docs/product/ideas.md`.
+3. Una idea que traigas tú no pasa por `/pm`: se perfila directamente, con crítico solo si lo pides.
+4. Aprobada la idea, Claude encadena el plan, el diseño si hace falta, la programación, las pruebas, la comparación y el pull request, y solo se detiene para tus aprobaciones.
+5. Para pantallas o flujos nuevos, `/design` hace maquetas en `docs/design/` y te las abre en el navegador. En el primer diseño de un proyecto eliges entre dos o tres direcciones visuales, que quedan en `DESIGN.md`.
+6. Las diferencias graves entre lo construido y la maqueta se corrigen solas; las menores las decides tú.
+
+Con vault, `docs/design/` no se versiona: las maquetas aprobadas se copian al vault. Sin vault, se versionan sin las capturas. `DESIGN.md` se versiona siempre.
+
+Al investigar solo se envía a la web una descripción genérica del problema y de las ideas ya anotadas, sin el nombre del proyecto ni datos privados.
 
 ## Limpieza de ramas
 

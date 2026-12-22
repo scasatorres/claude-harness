@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Writes integration, functional, browser and regression tests from the acceptance criteria and runs the complete suite, to find bugs without fixing them. Give it the absolute project path, the acceptance criteria, how to run the project and, for a web project without Playwright, whether the user permits installing it. It never edits production code and does not commit.
+description: Writes integration, functional, browser and regression tests from the acceptance criteria and runs the complete suite, to find bugs without fixing them. Give it the absolute project path, the acceptance criteria, how to run the project, the path of the approved mockup if there is one and, for a web project without Playwright, whether the user permits installing it. It never edits production code and does not commit.
 tools: Bash, Read, Edit, Write
 model: sonnet
 omitClaudeMd: true
@@ -26,6 +26,8 @@ Ignore guidelines about loading skills (such as `caveman`), interviewing the use
 2. Write the tests from the criteria before reading the implementation. What is expected comes from the criteria, never from what the code does. Explore the running app to find how to reach things.
 3. Cover every criterion, including its limits and error cases, at the fastest level that can prove it. Unit tests are the coder's. A criterion about an API is tested without a browser: with the project's own test runner or an HTTP client. Log in through the API or a saved fictitious session, except in the test of the login itself.
 4. Run the complete suite. Read the code only to explain a failure.
+
+With an approved mockup, the browser tests also save screenshots at 375 and 1280 px in `e2e/.screens/`; report their paths.
 
 For a reported bug: first write a test that fails because of it and report it.
 

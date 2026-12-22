@@ -2,6 +2,21 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.10.0 - 2026-12-23
+
+### Novedades
+
+- Con `/pm`, Claude investiga ideas para tu producto sin que tengas que plantear un problema y te las presenta puntuadas por valor, esfuerzo y confianza. Solo las que elijas pasan a una crítica independiente. No se planifica ni se construye nada sin tu aprobación, y las ideas descartadas quedan registradas con el motivo.
+- Aprobada una idea, Claude encadena el plan, el diseño, la programación y las pruebas hasta el pull request, y solo se detiene para tus aprobaciones. Las ideas que traigas tú no pasan por `/pm`.
+- Con `/design`, Claude hace maquetas pensadas primero para el móvil antes de programar pantallas nuevas, y después las compara una vez con lo construido: las diferencias graves se corrigen solas y las menores las decides tú. Con un vault, las maquetas aprobadas se guardan en él. En el primer diseño de un proyecto eliges entre dos o tres estilos.
+- Se incluyen tres habilidades de terceros sobre diseño visual, buenas prácticas de interfaz y animaciones.
+- Tras dos revisiones de un pull request, Claude lanza otra sin preguntarte solo si es muy probable que haga falta, y lo valora después de cada una, hasta un máximo de cinco. Las correcciones de una revisión también se suben solas a tu pull request ya abierto; para todo lo demás sigue pidiendo permiso.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+- Si ya tenías habilidades propias con el mismo nombre que las nuevas, el instalador te preguntará antes de sustituirlas y guardará una copia.
+
 ## 1.9.0 - 2026-12-22
 
 ### Novedades

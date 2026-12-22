@@ -1,13 +1,13 @@
-"""PreToolUse guard for the `coder` and `qa` subagents. Argument: the role.
+"""PreToolUse guard for the `coder`, `qa` and `designer` subagents. Argument: the role.
 
 Reads the hook payload on stdin. Exit 0 allows the call, exit 2 blocks it, and
 anything unreadable or unknown is blocked.
 
-Bash, both roles: only Git and gh commands that read, and no program name or
+Bash, all roles: only Git and gh commands that read, and no program name or
 `gh api` method taken from a variable (`$g commit`, `-X "$M"`), since it cannot
 be checked. Variables as arguments, in assignments or in a path before the
 program name pass. Other commands pass, so that the project's tools and tests
-run. `qa` also may not reach the user's real browser (CDP, attaching with
+run. `qa` and `designer` also may not reach the user's real browser (CDP, attaching with
 Puppeteer or to a debugging port, extensions, real profiles). Fresh contexts and
 `storageState` files of fictitious users are allowed.
 
@@ -15,7 +15,7 @@ Edit, Write and NotebookEdit, on the path after resolving symlinks and `..`,
 relative to the nearest folder with `.git` (else the working directory),
 ignoring case.
 
-Both roles may write only inside the project: the repository of the working
+All roles may write only inside the project: the repository of the working
 directory or of CLAUDE_PROJECT_DIR, even when that is one of its subfolders, its
 linked worktrees, and repositories under those folders. The home folder is never
 a project: a session started there reaches only the repositories below it.
@@ -32,6 +32,9 @@ Nothing inside `.git` may be written: a hook there would run code.
 - `coder` may not change an existing file that is in a folder named e2e, in
   tests/ or test/ under integration, functional or regression, or is named
   *.e2e.* or playwright.config.*.
+- `designer` may write only under docs/design/ and the file DESIGN.md at the
+  project root: the repository or, when the project is one of its subfolders,
+  the working directory or CLAUDE_PROJECT_DIR.
 
 Limits: this covers the usual spellings, not obfuscation: a command substitution
 (`$(echo git) commit`), an alias or a here-string can still hide a program. Shell
@@ -358,7 +361,7 @@ def check(command):
     return None
 
 
-# --- The user's browser (qa) -------------------------------------------------
+# --- The user's browser (qa, designer) ---------------------------------------------
 
 BROWSERS = r"(?:Google Chrome|Chromium|Safari|Firefox|Microsoft Edge|Brave Browser|Arc)"
 REAL_PROFILE = (r"Application\\? Support/(?:Google|Chromium|Microsoft\\? Edge|BraveSoftware|Firefox|Arc)"
@@ -456,6 +459,27 @@ def project_root(target, cwd):
     return None
 
 
+def design_bases(root, cwd):
+    """The folders that may hold the designer's files: the root and, inside it,
+    the subfolder of the working directory or of CLAUDE_PROJECT_DIR."""
+    bases = [root]
+    for folder in filter(None, (cwd, os.environ.get("CLAUDE_PROJECT_DIR"))):
+        folder = os.path.realpath(folder)
+        project = repository(folder)
+        if project and not holds_home(project) and common_git_dir(project) == common_git_dir(root):
+            # The same subfolder in `root`, which may be a linked worktree.
+            bases.append(os.path.join(root, os.path.relpath(folder, project)))
+    return bases
+
+
+def designer_may_write(target, root, cwd):
+    for base in design_bases(root, cwd):
+        parts = os.path.relpath(target, base).lower().split(os.sep)
+        if parts[:2] == ["docs", "design"] and parts[2:] or parts == ["design.md"]:
+            return True
+    return False
+
+
 def qa_may_write(parts, name):
     *folders, lower = parts
     if TEST_FOLDERS & set(folders) or folders[:1] == ["fixtures"]:
@@ -489,6 +513,8 @@ def check_path(role, path, cwd):
     if role == "qa" and not qa_may_write(parts, os.path.basename(target)):
         return (f"qa writes only tests, fixtures, test configuration and test workflows, not {relative}; "
                 "report what needs changing")
+    if role == "designer" and not designer_may_write(target, root, cwd):
+        return f"designer writes only under docs/design/ and DESIGN.md, not {relative}"
     if role == "coder" and os.path.lexists(target) and is_qa_area(parts):
         return f"{relative} belongs to QA; if the test is wrong, return it with the reason"
     return None
@@ -497,12 +523,12 @@ def check_path(role, path, cwd):
 # --- Entry point -------------------------------------------------------------
 
 def decide(role, payload):
-    if role not in ("coder", "qa"):
+    if role not in ("coder", "qa", "designer"):
         raise ValueError(f"unknown role {role!r}")
     tool, data = payload["tool_name"], payload["tool_input"]
     if tool == "Bash":
         command = data["command"]
-        return check(command) or (check_browser(command) if role == "qa" else None)
+        return check(command) or (check_browser(command) if role in ("qa", "designer") else None)
     if tool in ("Edit", "Write", "NotebookEdit"):
         key = "notebook_path" if tool == "NotebookEdit" else "file_path"
         return check_path(role, data[key], payload["cwd"])
