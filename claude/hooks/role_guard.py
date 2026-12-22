@@ -33,7 +33,8 @@ Nothing inside `.git` may be written: a hook there would run code.
   tests/ or test/ under integration, functional or regression, or is named
   *.e2e.* or playwright.config.*.
 - `designer` may write only under docs/design/ and the file DESIGN.md at the
-  project root.
+  project root: the repository or, when the project is one of its subfolders,
+  the working directory or CLAUDE_PROJECT_DIR.
 
 Limits: this covers the usual spellings, not obfuscation: a command substitution
 (`$(echo git) commit`), an alias or a here-string can still hide a program. Shell
@@ -458,6 +459,27 @@ def project_root(target, cwd):
     return None
 
 
+def design_bases(root, cwd):
+    """The folders that may hold the designer's files: the root and, inside it,
+    the subfolder of the working directory or of CLAUDE_PROJECT_DIR."""
+    bases = [root]
+    for folder in filter(None, (cwd, os.environ.get("CLAUDE_PROJECT_DIR"))):
+        folder = os.path.realpath(folder)
+        project = repository(folder)
+        if project and not holds_home(project) and common_git_dir(project) == common_git_dir(root):
+            # The same subfolder in `root`, which may be a linked worktree.
+            bases.append(os.path.join(root, os.path.relpath(folder, project)))
+    return bases
+
+
+def designer_may_write(target, root, cwd):
+    for base in design_bases(root, cwd):
+        parts = os.path.relpath(target, base).lower().split(os.sep)
+        if parts[:2] == ["docs", "design"] and parts[2:] or parts == ["design.md"]:
+            return True
+    return False
+
+
 def qa_may_write(parts, name):
     *folders, lower = parts
     if TEST_FOLDERS & set(folders) or folders[:1] == ["fixtures"]:
@@ -491,7 +513,7 @@ def check_path(role, path, cwd):
     if role == "qa" and not qa_may_write(parts, os.path.basename(target)):
         return (f"qa writes only tests, fixtures, test configuration and test workflows, not {relative}; "
                 "report what needs changing")
-    if role == "designer" and not (parts[:2] == ["docs", "design"] and parts[2:] or parts == ["design.md"]):
+    if role == "designer" and not designer_may_write(target, root, cwd):
         return f"designer writes only under docs/design/ and DESIGN.md, not {relative}"
     if role == "coder" and os.path.lexists(target) and is_qa_area(parts):
         return f"{relative} belongs to QA; if the test is wrong, return it with the reason"

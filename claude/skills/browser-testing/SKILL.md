@@ -77,12 +77,12 @@ Local or test data only. Add `e2e/.gitignore` with `.auth/`, `.data/`, `.logs/`,
 
 ## Screenshots for design review
 
-Only with an approved mockup: from the browser tests, save each of its screens and states at 375 and 1280 px, with fictitious data.
+Only with an approved mockup: from the browser tests, save each of its screens and states at 375 and 1280 px, with fictitious data. Before a run that will be compared, remove the old ones (`rm -f e2e/.screens/*.png`).
 
 ```js
 for (const width of [375, 1280]) {
   await page.setViewportSize({ width, height: 800 });
-  await page.screenshot({ path: `e2e/.screens/<screen>-${width}.png`, fullPage: true });
+  await page.screenshot({ path: `e2e/.screens/<screen>-<state>-${width}.png`, fullPage: true });
 }
 ```
 

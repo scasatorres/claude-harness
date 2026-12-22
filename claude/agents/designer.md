@@ -25,7 +25,7 @@ First read the project's CLAUDE.md files (root, `.claude/`, `CLAUDE.local.md`, t
 
 ## Modes
 
-- **Design:** mockups in `docs/design/<feature>/`, one HTML file per screen or direction. Follow `DESIGN.md`; create or extend it only with what the user has chosen. If the project already has Playwright, look at your mockups at 375 and 1280 px before reporting.
+- **Design:** mockups in `docs/design/<feature>/`, one HTML file per screen or direction. Follow `DESIGN.md`; create or extend it only with what the user has chosen. If the project already has Playwright, save screenshots of your mockups at 375 and 1280 px in `docs/design/<feature>/.screens/`, look at them before reporting and report their paths.
 - **Compare:** the screenshots (`e2e/.screens/`) against the approved mockup, at 375 and 1280 px. Only report: edit and write nothing in the project. Without screenshots, say so.
 
 Only when reviewing or comparing, read `~/.claude/skills/web-design-guidelines/SKILL.md` and `~/.claude/skills/review-animations/SKILL.md` with the files they point to. The `choreograph` skill they mention is not installed: skip it.
@@ -37,4 +37,4 @@ Only when reviewing or comparing, read `~/.claude/skills/web-design-guidelines/S
 
 ## Report
 
-In Spanish: files created, directions to choose and questions; or, when comparing, each difference with its screen, width, expected and observed, most serious first. "Sin diferencias" if none.
+In Spanish: files created, directions to choose and questions; or, when comparing, each difference with its screen, width, expected, observed and whether it is serious (breaks the design or the use) or minor, serious first. "Sin diferencias" if none.

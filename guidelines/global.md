@@ -3,7 +3,7 @@ tipo: pauta
 ambito: global
 estado: activa
 creado: 2026-12-22
-actualizado: 2026-12-22
+actualizado: 2026-12-23
 ---
 
 # Pautas globales
@@ -68,7 +68,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - En funcionalidades y cambios de varios archivos: delegar en el subagente `coder` (código y sus tests unitarios) y después en `qa` (tests de integración, funcionales, de navegador y de regresión). Los arreglos pequeños se hacen en la sesión principal.
 - Orden: plan con criterios de aceptación, `coder`, `qa`, `git`, pull request y revisión. Ambos reciben los criterios.
 - Los tests que no pasan por errores de la aplicación vuelven a `coder`. Como mucho dos ciclos `coder`-`qa`; después, parar y consultar al usuario.
-- Las diferencias que encuentre la comparación con la maqueta vuelven a `coder`, dentro de esos dos ciclos.
+- De las diferencias con la maqueta, las graves (rompen el diseño o el uso) vuelven a `coder` sin preguntar, dentro de esos dos ciclos; las menores se listan para que decida el usuario.
 - En proyectos web, los tests de navegador usan Playwright, viven en el proyecto y corren también en GitHub Actions. Instalarlo requiere permiso en cada proyecto.
 - El usuario puede lanzarlos con `/code` y `/qa`.
 
@@ -129,5 +129,8 @@ Normas:
 
 ## 14. Producto y diseño
 
-- Flujo: `/pm` → el usuario aprueba la idea → `grilling` → `designer` → el usuario aprueba la maqueta → `coder` → `qa` → `designer` compara una vez → pull request.
-- `designer`, solo en pantallas o flujos nuevos; los retoques pequeños siguen `DESIGN.md`. El usuario puede lanzarlo con `/design`.
+- Ideas del PM: `/pm` las investiga y puntúa → el usuario elige → el crítico revisa solo las elegidas → el usuario aprueba.
+- Idea que trae el usuario: sin `/pm`; va a `grilling` (`idea-critic` solo si lo pide) y, aprobado el plan, se anota en el backlog (`Ideas.md`) como `aprobada`.
+- Aprobada la idea, Claude encadena `grilling` → `designer` si hace falta → `coder` → `qa` → `designer` compara una vez → pull request. Se detiene solo para las aprobaciones (idea, plan, maqueta, push o pull request) y ante los permisos y límites de estas pautas. Anota en `Ideas.md` el paso actual de la idea, para retomarlo en otra sesión.
+- `designer`, solo en pantallas o flujos nuevos; los retoques pequeños siguen `DESIGN.md`. El usuario puede lanzarlo con `/design`, que dice cómo enseñar las maquetas y dónde guardarlas.
+- En cualquier cambio de interfaz, el encargo a `coder` menciona `DESIGN.md`. Con maqueta aprobada, los encargos a `coder` y `qa` llevan su ruta.

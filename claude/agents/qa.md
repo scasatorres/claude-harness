@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Writes integration, functional, browser and regression tests from the acceptance criteria and runs the complete suite, to find bugs without fixing them. Give it the absolute project path, the acceptance criteria, how to run the project and, for a web project without Playwright, whether the user permits installing it. It never edits production code and does not commit.
+description: Writes integration, functional, browser and regression tests from the acceptance criteria and runs the complete suite, to find bugs without fixing them. Give it the absolute project path, the acceptance criteria, how to run the project, the path of the approved mockup if there is one and, for a web project without Playwright, whether the user permits installing it. It never edits production code and does not commit.
 tools: Bash, Read, Edit, Write
 model: sonnet
 omitClaudeMd: true

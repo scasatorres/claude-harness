@@ -192,6 +192,42 @@ class PathTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue(self.blocked("designer", self.project / path))
 
+    def test_designer_in_a_project_that_is_a_subfolder(self):
+        web = self.project / "apps" / "web"
+        (web / "src").mkdir(parents=True)
+        allowed = (web / "docs" / "design" / "x" / "index.html", web / "DESIGN.md")
+        denied = (web / "src" / "DESIGN.md", web / "src" / "docs" / "design" / "a.html",
+                  web / "src" / "a.js", self.project / "apps" / "DESIGN.md",
+                  self.project / "apps" / "other" / "docs" / "design" / "a.html",
+                  web / ".git" / "docs" / "design" / "a.html", self.root / "DESIGN.md")
+        for source in ("cwd", "CLAUDE_PROJECT_DIR"):
+            cwd = web if source == "cwd" else self.project
+            self.set_env("CLAUDE_PROJECT_DIR", str(web) if source != "cwd" else None)
+            for path in allowed:
+                with self.subTest(source=source, path=path):
+                    self.assertFalse(self.blocked("designer", path, cwd=cwd))
+            for path in denied:
+                with self.subTest(source=source, path=path):
+                    self.assertTrue(self.blocked("designer", path, cwd=cwd))
+
+    def test_designer_needs_the_subfolder_to_be_where_the_project_is(self):
+        web = self.project / "apps" / "web"
+        web.mkdir(parents=True)
+        self.assertTrue(self.blocked("designer", web / "DESIGN.md"))
+        self.assertTrue(self.blocked("designer", web / "docs" / "design" / "a.html"))
+
+    def test_designer_in_a_subfolder_of_a_linked_worktree(self):
+        administration = self.project / ".git" / "worktrees" / "topic"
+        administration.mkdir(parents=True)
+        (administration / "commondir").write_text("../..\n")
+        worktree = self.root / "topic"
+        worktree.mkdir()
+        (worktree / ".git").write_text(f"gitdir: {administration}\n")
+        web = self.project / "apps" / "web"
+        web.mkdir(parents=True)
+        self.assertFalse(self.blocked("designer", worktree / "apps" / "web" / "DESIGN.md", cwd=web))
+        self.assertTrue(self.blocked("designer", worktree / "apps" / "DESIGN.md", cwd=web))
+
     def test_designer_cannot_leave_docs_design_through_a_symlink(self):
         app = self.make("src/app.js")
         (self.project / "docs" / "design").mkdir(parents=True)

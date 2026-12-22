@@ -65,6 +65,36 @@ class InstallAndUninstall(Checks, HarnessCase):
             self.assertEqual(run("Write", file_path=str(path)), 2, path)
         self.assertEqual(run("Bash", command="git commit -m 'feat: x'"), 2)
 
+    def test_the_installed_designer_hook_accepts_a_project_in_a_subfolder(self):
+        self.install()
+        text = (self.claude / "agents" / "designer.md").read_text(encoding="utf-8")
+        command = json.loads(re.search(r'^\s*command: (".*")$', text, re.M).group(1))
+        repo = self.make_repo("project", remote=False)
+        web = repo / "apps" / "web"
+        (web / "src").mkdir(parents=True)
+
+        def run(path, cwd, project_dir):
+            env = {k: v for k, v in self.env.items() if k != "CLAUDE_PROJECT_DIR"}
+            if project_dir:
+                env["CLAUDE_PROJECT_DIR"] = str(project_dir)
+            payload = {"tool_name": "Write", "tool_input": {"file_path": str(path)}, "cwd": str(cwd)}
+            return subprocess.run(["sh", "-c", command], env=env, text=True, capture_output=True,
+                                  input=json.dumps(payload)).returncode
+
+        allowed = (web / "DESIGN.md", web / "docs" / "design" / "x" / "index.html")
+        blocked = (web / "src" / "a.js", web / "src" / "DESIGN.md",
+                   web / "src" / "docs" / "design" / "a.html",
+                   repo / "apps" / "other" / "DESIGN.md",
+                   repo / "apps" / "other" / "docs" / "design" / "a.html",
+                   web / ".git" / "DESIGN.md", repo / ".git" / "docs" / "design" / "a.html",
+                   self.root / "DESIGN.md", self.root / "docs" / "design" / "a.html")
+        for name, cwd, project_dir in (("cwd", web, None), ("cwd and variable", web, web),
+                                       ("variable", repo, web)):
+            for expected, paths in ((0, allowed), (2, blocked)):
+                for path in paths:
+                    with self.subTest(source=name, path=path):
+                        self.assertEqual(run(path, cwd, project_dir), expected)
+
 
 # Criterion 2
 class IdeasTemplate(HarnessCase):

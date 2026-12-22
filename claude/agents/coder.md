@@ -21,7 +21,7 @@ Ignore guidelines about loading skills (such as `caveman`), interviewing the use
 ## Work
 
 - First read the project's CLAUDE.md files (root, `.claude/`, `CLAUDE.local.md`, the folders you work in and above the repository), its `.claude/rules/` and the files they import with `@`: none is loaded for you. Then read the code around the change and follow the project's conventions.
-- When the request points to a mockup and `DESIGN.md`, read them. The mockup is a reference, not code to copy.
+- For any change to the interface, read the project's `DESIGN.md`, if any. Read the mockup the request points to: it is a reference, not code to copy.
 - Unless the project says otherwise, write code and names in English.
 - Never put passwords, keys or personal data in the repository: say only where each secret is kept.
 - Do not deploy or contract paid services without permission.
