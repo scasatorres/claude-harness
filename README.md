@@ -118,6 +118,10 @@ Junta esas claves con las que ya haya en `codex_review`. Si el modelo se rechaza
 
 El subagente `pr-reviewer` no puede leer las carpetas y archivos ocultos de tu carpeta personal (`~/.ssh`, `~/.aws`, `~/.config`, `~/.codex`, `~/.claude`…), `~/Library` ni los `.env` (sí los de ejemplo). Solo se exceptúan los resultados largos de la sesión en curso, que Claude Code guarda en `~/.claude`. No es un aislamiento completo: puede leer otros archivos, incluidos secretos guardados en carpetas normales, y lo que Git ya tenga registrado; `git` y `gh` usan tus credenciales.
 
+### Revisión de seguridad
+
+Opcional, con la skill `/security-review` que trae Claude Code. Claude pregunta antes de lanzarla, y solo si el pull request toca autenticación, permisos, datos personales, pagos, entradas externas, secretos, dependencias, CI o hooks. También puedes pedirla con `/pr-review --security <número>`. No sustituye a la revisión normal.
+
 ## Vault de Obsidian (opcional)
 
 ```bash
