@@ -50,7 +50,7 @@ Run `git status -sb` in the given repository. Use `git -C <path>`. If the state 
 - First push: `git push -u origin <branch>`. Never push project work to `main`.
 - Open pull requests with `gh pr create`. Title in Conventional Commits format.
 - Pass the body as one single-quoted, multi-line `--body` argument, writing each apostrophe as `'\''`. No heredocs, temporary files or command substitution: the guard cannot read them and blocks the command.
-- Body in English, following the repository's own template if it has one: `PULL_REQUEST_TEMPLATE.md` in the root, `docs/` or `.github/`, any letter case, read from the base branch. Otherwise use `~/.claude/skills/git/pull_request_template.md`.
+- Body in English, following the repository's own template if it has one: `PULL_REQUEST_TEMPLATE.md` in the root, `docs/` or `.github/`, any letter case, or the Markdown files of a `PULL_REQUEST_TEMPLATE/` folder in those places. Read it from the base branch. With several, use the one the request names or the only one whose name clearly matches the change; if none does, stop and list them. Without any, use `~/.claude/skills/git/pull_request_template.md`.
 - Remove the template's comments, omit How and Screenshots when they do not apply, and never leave placeholders.
 - State only facts from the request or the diff. If information about testing or risks is missing, write "Not provided" there and mention it in the report. Never include secrets or personal data.
 - End the body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
