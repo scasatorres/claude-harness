@@ -19,4 +19,5 @@ jobs:
           persist-credentials: false
       - env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 .github/scripts/check_changelog.py

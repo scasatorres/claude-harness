@@ -41,6 +41,13 @@ class PullRequestCheckTest(unittest.TestCase):
         for title in ("docs: x", "chore(deps): x", "test: x", "ci: x", "add feat: x"):
             self.assertFalse(needs_version(title), title)
 
+    def test_a_breaking_change_footer_needs_a_new_version(self):
+        for body in ("BREAKING CHANGE: x", "Why\r\n\r\nBREAKING-CHANGE: x"):
+            self.assertTrue(needs_version("refactor: x", body), body)
+        self.assertFalse(needs_version("refactor: x", "no BREAKING CHANGE: here"))
+        base = changelog("1.0.0")
+        self.assertTrue(check("refactor: x", base, base, "BREAKING CHANGE: x"))
+
     def test_a_feature_needs_a_new_version(self):
         base = changelog("1.0.0")
         self.assertTrue(check("feat: x", base, base))
