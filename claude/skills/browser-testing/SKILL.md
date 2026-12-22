@@ -22,7 +22,42 @@ Web projects only. If `@playwright/test` is missing, ask permission in each proj
 - State in memory needs the app's reset or a restart.
 - If the app cannot change port or data location, use `webServer` (`workers: 1` if tests assert global state) and report it.
 
-For one server per worker, first read `~/.claude/skills/browser-testing/server-fixture.md` (the path from your home folder): it has the `e2e/fixtures.js` to adapt.
+```js
+// e2e/fixtures.js. Adapt the commands and variables to the project.
+const { spawn, execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const base = require('@playwright/test');
+const cwd = path.join(__dirname, '..');
+
+exports.expect = base.expect;
+exports.test = base.test.extend({
+  server: [async ({}, use, info) => {
+    const port = 3000 + info.parallelIndex;
+    const url = `http://localhost:${port}`;
+    const data = path.join(cwd, `e2e/.data/${port}.json`);
+    const env = { ...process.env, PORT: String(port), DATA_FILE: data };
+    fs.mkdirSync(path.dirname(data), { recursive: true });
+    const up = () => fetch(url).then(() => true, () => false);
+    if (await up()) throw new Error(`port ${port} is in use`);
+    execFileSync('npm', ['run', 'seed'], { cwd, env });
+    const seeded = fs.readFileSync(data);
+    const child = spawn('node', ['server.js'], { cwd, env, stdio: 'ignore' });
+    try {
+      await base.expect.poll(up).toBe(true);
+      await use({ url, reset: () => fs.writeFileSync(data, seeded) });
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise((done) => child.once('exit', done));
+        child.kill();
+        await exited;
+      }
+    }
+  }, { scope: 'worker' }],
+  clean: [async ({ server }, use) => { server.reset(); await use(); }, { auto: true }],
+  baseURL: async ({ server }, use) => use(server.url),
+});
+```
 
 ## Configuration
 
@@ -80,4 +115,26 @@ Never skip, weaken or retry to get green.
 
 ## CI
 
-Before writing or changing the workflow, read `~/.claude/skills/browser-testing/ci.md`: actions pinned by SHA, read-only permissions and no uploaded traces unless the user asks.
+Browser tests also run in GitHub Actions: if no workflow runs them, add one. A test workflow in `.github/workflows/`, with actions pinned by SHA (check for newer releases):
+
+```yaml
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+```
+
+Uploading traces (`actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2`) can expose sessions: only if the user asks.

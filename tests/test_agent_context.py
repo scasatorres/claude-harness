@@ -1,10 +1,8 @@
-"""The subagents that skip CLAUDE.md, and the files the browser skill points to."""
-import re
+"""The subagents that skip CLAUDE.md."""
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-SKILL = REPO / "claude" / "skills" / "browser-testing"
 
 
 def frontmatter(agent):
@@ -19,11 +17,6 @@ class AgentContext(unittest.TestCase):
 
     def test_git_keeps_claude_md_for_the_vault_remote(self):
         self.assertNotIn("omitClaudeMd: true", frontmatter("git"))
-
-    def test_browser_skill_points_to_existing_files(self):
-        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        names = set(re.findall(r"~/\.claude/skills/browser-testing/([\w.-]+)", text))
-        self.assertEqual(names, {path.name for path in SKILL.glob("*.md")} - {"SKILL.md"})
 
 
 if __name__ == "__main__":

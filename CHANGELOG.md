@@ -7,7 +7,6 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 ### Mejoras
 
 - Los ayudantes que programan, prueban y revisan cargan menos texto al empezar, así que gastan menos.
-- Las instrucciones de las pruebas de navegador solo cargan sus ejemplos cuando hacen falta.
 
 ### Qué tienes que hacer
 
