@@ -154,7 +154,8 @@ def strip_data(command):
     return "".join(kept), nested
 
 
-def segments(command):
+def pieces(command):
+    """Each command with the separator that follows it, empty at the end."""
     lexer = shlex.shlex(command, posix=True, punctuation_chars=SEPARATORS)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
@@ -168,15 +169,17 @@ def segments(command):
                 if current and current[-1].isdigit():
                     current.pop()
             else:
-                if current:
-                    yield current
+                yield current, token
                 current = []
         elif target:
             target = False  # The file of a redirection, not a word of the command.
         else:
             current.append(token)
-    if current:
-        yield current
+    yield current, ""
+
+
+def segments(command):
+    return (tokens for tokens, _ in pieces(command) if tokens)
 
 
 def command_words(tokens):
