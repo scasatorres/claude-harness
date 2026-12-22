@@ -176,10 +176,14 @@ class ResolutionTest(GuardCase):
 
     def test_commands_that_create_no_commit_add_no_prompt(self):
         self.expect(None, (
-            "git merge --squash feat/x", "git merge --no-commit feat/x", "git cherry-pick -n HEAD",
+            "git merge --squash feat/x", "git merge --no-ff --no-commit feat/x", "git cherry-pick -n HEAD",
             "git revert --no-commit HEAD",
         ), self.main)
-        self.expect("ask", ("git merge --squash feat/x && git commit -m x",), self.main)
+        self.expect("ask", (
+            "git merge --squash feat/x && git commit -m x", "git merge --no-commit feat/x",
+            "git pull --no-commit", "git cherry-pick -Xignore-space-change HEAD",
+            "git cherry-pick -Xpatience HEAD", "git revert -Xrenormalize HEAD",
+        ), self.main)
 
     def test_branch_switches_are_followed(self):
         self.expect(None, (

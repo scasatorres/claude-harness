@@ -39,6 +39,8 @@ VALUES = {"commit": ({"--message", "--file", "--author", "--date", "--template",
                       "--reuse-message", "--reedit-message", "--fixup", "--squash"}, "mFCct"),
           "merge": ({"--message", "--file", "--strategy", "--strategy-option", "--into-name"}, "mFsX"),
           "pull": ({"--strategy", "--strategy-option"}, "sX"),
+          "cherry-pick": ({"--mainline", "--strategy", "--strategy-option"}, "mXS"),
+          "revert": ({"--mainline", "--strategy", "--strategy-option"}, "mXS"),
           "push": ({"--push-option", "--receive-pack", "--exec", "--repo"}, "o")}
 GIT_ENV = re.compile(r"(?:GIT_DIR|GIT_WORK_TREE|GIT_COMMON_DIR)=")
 GIT_CONFIG_ENV = re.compile(r"(?:GIT_CONFIG\w*|HOME|XDG_CONFIG_HOME)=")
@@ -207,7 +209,9 @@ class Analyzer:
                 and not {"--no-ff", "--ff", "--rebase", "-r"} & set(found)):
             return None
         # These only prepare the changes: the later `git commit` is what asks.
-        if sub in ("merge", "pull") and {"--squash", "--no-commit"} & set(found) and "--commit" not in found:
+        # `--no-commit` alone still fast-forwards, which moves the branch.
+        if (sub in ("merge", "pull") and "--commit" not in found
+                and ("--squash" in found or {"--no-commit", "--no-ff"} <= set(found))):
             return None
         if sub in ("cherry-pick", "revert") and {"-n", "--no-commit"} & set(found):
             return None
