@@ -10,7 +10,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 - Aprobada una idea, Claude encadena el plan, el diseño, la programación y las pruebas hasta el pull request, y solo se detiene para tus aprobaciones. Las ideas que traigas tú no pasan por `/pm`.
 - Con `/design`, Claude hace maquetas pensadas primero para el móvil antes de programar pantallas nuevas, y después las compara una vez con lo construido: las diferencias graves se corrigen solas y las menores las decides tú. Con un vault, las maquetas aprobadas se guardan en él. En el primer diseño de un proyecto eliges entre dos o tres estilos.
 - Se incluyen tres habilidades de terceros sobre diseño visual, buenas prácticas de interfaz y animaciones.
-- Si la segunda revisión de un pull request encuentra algo importante, Claude corrige y vuelve a revisar sin preguntarte, hasta un máximo de cinco rondas. Las correcciones de una revisión también se suben solas a tu pull request ya abierto; para todo lo demás sigue pidiendo permiso.
+- Tras dos revisiones de un pull request, Claude lanza otra sin preguntarte solo si es muy probable que haga falta, y lo valora después de cada una, hasta un máximo de cinco. Las correcciones de una revisión también se suben solas a tu pull request ya abierto; para todo lo demás sigue pidiendo permiso.
 
 ### Qué tienes que hacer
 
