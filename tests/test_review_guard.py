@@ -159,7 +159,7 @@ PRIVATE_BLOCKED = [
     "cat {home}/.ssh/id", "cat ~/.ssh/id", "cat '~/.ssh/id'", "cat ../.ssh/id", "cat ./../../home/.ssh/id",
     "cat .github/../../.ssh/id", "head ~/.netrc", "tail -n 1 ~/.aws/credentials", "wc -c ~/.config/tool/token",
     "cut -c1- ~/.codex/auth", "cat ~/.claude/settings.json", "cat ~/.claude/CLAUDE.md", "cat ~/Library/secret",
-    "cat ~/.SSH/id", "cat ~/library/secret", "cat -- ~/.ssh/id", "ls ~/.ssh", "ls -la ~/.aws", "cat .. /dev/null ~/.netrc",
+    "cat -- ~/.ssh/id", "ls ~/.ssh", "ls -la ~/.aws", "cat .. /dev/null ~/.netrc",
     # expansions
     "cat ~+/.env", "cat ~root/.profile", "cat =cat", "cat ~/.s*/id", "cat ~/.ss?/id", "cat ~/[.]ssh/id",
     "cat ~/*/id", "cat ../.*/id", "cat ~/**/id", "echo ~/.ssh/*", "ls ~/.aws/*", "cat ~/.ssh/i*", "cat .en*",
@@ -169,7 +169,7 @@ PRIVATE_BLOCKED = [
     # links
     "cat link-to-key", "cat link-dir/id", "cat link-env", "ls link-dir", "cat link-dir/../.netrc",
     # .env files, also inside the repository
-    "cat .env", "cat config/prod.env", "cat .ENV", "head .env.local", "grep KEY .env", "cat *env",
+    "cat .env", "cat config/prod.env", "head .env.local", "grep KEY .env", "cat *env",
     # grep, ls and wc features that reach other files
     "grep -r KEY .", "grep -R KEY ~", "grep -nr KEY .", "grep --recur KEY .", "grep -d recurse KEY .",
     "grep --directories=recurse KEY .", "grep KEY . -r", "grep -e KEY ~/.netrc", "grep -f ~/.netrc a.py",
@@ -194,6 +194,9 @@ PRIVATE_BLOCKED = [
     # other routes to the environment
     "cat /proc/self/environ",
 ]
+
+# The same files, only where the file system ignores case (macOS).
+PRIVATE_BLOCKED_ANY_CASE = ["cat ~/.SSH/id", "cat ~/library/secret", "cat .ENV"]
 
 PRIVATE_ALLOWED = [
     "cat a.py", "cat {repo}/a.py", "cat .github/workflows/ci.yml", "ls .github", "ls -la", "ls ~", "ls -a ~",
@@ -238,7 +241,8 @@ class PrivateFilesTest(unittest.TestCase):
                                "transcript_path": str(self.home / ".claude/projects/p/session.jsonl")}))
 
     def test_private_files_are_blocked(self):
-        for command in PRIVATE_BLOCKED:
+        ignores_case = (self.home / ".SSH").exists()
+        for command in PRIVATE_BLOCKED + (PRIVATE_BLOCKED_ANY_CASE if ignores_case else []):
             with self.subTest(command=command):
                 self.assertEqual(self.call("Bash", command), 2)
 
