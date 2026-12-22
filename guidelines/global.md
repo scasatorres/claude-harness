@@ -54,18 +54,27 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Hacer un commit por cambio lógico, sin mezclar tipos.
 - El hook `~/.config/git/hooks/commit-msg` rechaza los mensajes incorrectos. Se instala solo al crear o clonar repositorios; en uno ya existente, ejecutar `git init` dentro. No saltárselo con `--no-verify`.
 
-## 6. Calidad
+## 6. Revisar pull requests
+
+- Lanzar el subagente `pr-reviewer` (siempre Sonnet, nunca Opus) después de abrir un pull request y cuando el usuario lo pida con `/pr-review`.
+- Pasarle solo el pull request, sin justificar el código.
+- Tras corregir, repetir la revisión sobre lo que ha cambiado, como mucho dos rondas automáticas.
+- Mostrar el resultado en la conversación. Comentar en GitHub solo con permiso.
+- El revisor no edita, no aprueba ni fusiona.
+- Verificar cada hallazgo antes de corregirlo, y explicar al usuario los que se descarten.
+
+## 7. Calidad
 
 - Una tarea está terminada cuando pasan los tests y se ha comprobado que el cambio funciona.
 - Escribir tests para la lógica importante, sin exigir un porcentaje de cobertura.
 
-## 7. Pedir permiso antes de
+## 8. Pedir permiso antes de
 
 - Contratar servicios de pago.
 - Desplegar.
 - Añadir una dependencia importante. Las librerías pequeñas y habituales no lo necesitan.
 
-## 8. Elegir el modelo
+## 9. Elegir el modelo
 
 Usar siempre el modelo más sencillo que pueda hacer bien la tarea:
 
@@ -81,7 +90,7 @@ Normas:
 - Indicar siempre `model` al lanzar un subagente que no lo tenga definido: sin él, puede heredar Opus.
 - Comprobar el resultado de un subagente antes de darlo por bueno.
 
-## 9. Seguridad y mantenimiento
+## 10. Seguridad y mantenimiento
 
 - No guardar nunca contraseñas, claves ni datos personales en notas o repositorios. Indicar solo dónde está cada secreto.
 - Pedir permiso antes de cambiar estas pautas. Los cambios se hacen en el repositorio de `claude-harness`, cuya ruta está en `~/.claude/CLAUDE.md`. Si solo cambian archivos de `guidelines/`, se permite el commit directo a `main`; el push requiere permiso.

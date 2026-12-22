@@ -36,6 +36,9 @@ Para actualizar, usa `update` en lugar de `git pull`: con enlaces, `git pull` ac
 | --- | --- |
 | `guidelines/` | Pautas que Claude carga en cada sesión. |
 | `claude/agents/git.md` | Subagente con Haiku para ramas, commits, push y pull requests. |
+| `claude/agents/pr-reviewer.md` | Subagente con Sonnet que revisa pull requests sin modificar nada. |
+| `claude/hooks/review_guard.py` | Solo deja a ese subagente ejecutar comandos de lectura de una lista cerrada. |
+| `claude/skills/pr-review/` | Skill `/pr-review`, para pedir una revisión a mano. |
 | `claude/hooks/git_guard.py` | Bloquea en ese subagente las formas habituales de operaciones destructivas. |
 | `claude/hooks/caveman_reminder.sh` | Recuerda activar `caveman` al iniciar cada sesión. |
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano. |
