@@ -11,7 +11,7 @@ Act as product manager in this session, talking to the user in Spanish. Plan and
 
 An idea the user brings does not go through these steps: it goes to `grilling` (`idea-critic` only if they ask) and is recorded as `aprobada` once they approve the plan.
 
-The backlog is `Proyectos/<name>/Ideas.md` in the vault (path in the claude-harness block of `~/.claude/CLAUDE.md`; create it from `Plantillas/Ideas.md`), or `docs/product/ideas.md` in the repository without a vault. States: `propuesta`, `aprobada`, `descartada`, `construida`, `retirada`. Never delete an idea. An approved idea becomes `construida` when the user confirms its pull request is merged.
+The backlog is `Proyectos/<name>/Ideas.md` in the vault (path in the claude-harness block of `~/.claude/CLAUDE.md`; create it from `Plantillas/Ideas.md`), or `docs/product/ideas.md` in the repository without a vault. States: `propuesta`, `aprobada`, `descartada`, `construida`, `retirada`. Never delete an idea. An approved idea becomes `construida` when the user confirms its pull request is merged; without a vault, commit that note on the next branch.
 
 A project is personal (the user is the client) or for others. Personal: no success metric or removal criterion.
 

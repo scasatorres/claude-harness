@@ -23,4 +23,4 @@ Delegate it to the `designer` subagent with the Agent tool. Do not design it you
 - **With a vault:** add `docs/design/` to the project's `.gitignore`. Once the user approves a mockup, copy it, without `.screens/`, to `Proyectos/<name>/Diseño/<feature>/` in the vault and commit the vault as usual. If the local copy is missing, copy it back.
 - **Without a vault:** `docs/design/` is versioned; add `docs/design/**/.screens/` to `.gitignore`.
 
-Before the pull request, after every fix, delete `e2e/.screens/` and `docs/design/**/.screens/`, and with a vault also the local `docs/design/`: ignored files keep the worktree from being cleaned up.
+Before the pull request and before every later push of fixes, delete `e2e/.screens/` and `docs/design/**/.screens/`, and with a vault also the local `docs/design/` if Git ignores it: ignored files keep the worktree from being cleaned up.

@@ -79,7 +79,8 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Salida 0: revisión hecha. 4: preguntar si se permite enviar el código de ese proyecto a OpenAI, guardar la respuesta con `codex_review.py consent --repo <ruta> allow|deny` y repetir. Cualquier otra: lanzar `pr-reviewer`.
 - Decir siempre quién ha revisado y, si no ha sido Codex, por qué.
 - Pasar al revisor solo el pull request y, en la segunda ronda, los hallazgos anteriores, sin justificar el código.
-- Tras corregir, repetir la revisión sobre lo que ha cambiado, como mucho dos rondas automáticas.
+- Tras corregir, repetir la revisión sobre lo que ha cambiado: hasta dos rondas automáticas siempre que haga falta. A partir de ahí, valorar la confianza en que se necesita otra (alta, media o baja): si es alta, lanzarla sin preguntar; si no, no lanzarla y decir el nivel y el motivo.
+- Es alta si se ha corregido un hallazgo `bloqueante` o `importante`, o si hay lógica, permisos o reglas nuevas que nadie ha revisado. Las precisiones de redacción y los arreglos menores no bastan. La ronda es automática; el push de las correcciones sigue pidiendo permiso.
 - Mostrar el resultado en la conversación. Comentar en GitHub solo con permiso.
 - Claude ejecuta; Codex solo valida: devuelve un informe de texto. No edita, no ejecuta código, no comenta ni decide la fusión.
 - El revisor no edita, no aprueba ni fusiona.
