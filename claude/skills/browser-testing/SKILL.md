@@ -115,7 +115,7 @@ Never skip, weaken or retry to get green.
 
 ## CI
 
-A test workflow in `.github/workflows/`, with actions pinned by SHA (check for newer releases):
+Browser tests also run in GitHub Actions: if no workflow runs them, add one. A test workflow in `.github/workflows/`, with actions pinned by SHA (check for newer releases):
 
 ```yaml
 on: [pull_request]
