@@ -20,6 +20,7 @@ Normas comunes a todos los proyectos de software. Forman parte de `claude-harnes
 
 - Entrar en modo plan e invocar la skill `grilling` antes de empezar un proyecto nuevo, una funcionalidad nueva o una decisión de arquitectura.
 - Los arreglos pequeños se hacen directamente, sin entrevista.
+- El plan termina con una lista de criterios de aceptación verificables.
 - No construir hasta que el usuario confirme que el plan está claro.
 - El usuario también puede lanzarla con `/grill-me`, que llama a `grilling`.
 
@@ -43,7 +44,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Delegar en el subagente `git` (Haiku) todo lo que cambie algo: ramas, commits, pull, push y pull requests. Hacerlo sin que el usuario lo pida. Las consultas (`status`, `diff`, `log`) se hacen directamente.
 - Pasarle la ruta del repositorio, la operación, qué cambió y por qué, los archivos exactos y el resultado de los tests. No ve la conversación. Pasar los tests antes de delegar.
 - Añadir la línea `AUTHORIZED: push` o `AUTHORIZED: pr` solo si el usuario ha autorizado esa operación concreta. Un permiso no vale para las siguientes.
-- Si se detiene por un conflicto, un error o una duda, se resuelve con Sonnet. Opus, solo si Sonnet no puede.
+- Si se detiene por un conflicto, un error o una duda, se resuelve con Sonnet. Opus, solo con permiso del usuario.
 - El detalle de las reglas está en `~/.claude/agents/git.md`. El usuario puede lanzarlo con `/git`.
 - Los pull requests los fusiona siempre el usuario.
 - Crear ramas y commits locales sin pedir permiso.
@@ -61,7 +62,15 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `style`, `build`, `ci`, `chore` y `revert`. Marcar los cambios incompatibles con `!` o con `BREAKING CHANGE:` en el pie.
 - Hacer un commit por cambio lógico, sin mezclar tipos.
 
-## 7. Revisar pull requests
+## 7. Programar y probar
+
+- En funcionalidades y cambios de varios archivos: delegar en el subagente `coder` (código y sus tests unitarios) y después en `qa` (tests de integración, funcionales, de navegador y de regresión). Los arreglos pequeños se hacen en la sesión principal.
+- Orden: plan con criterios de aceptación, `coder`, `qa`, `git`, pull request y revisión. Ambos reciben los criterios.
+- Los tests que no pasan por errores de la aplicación vuelven a `coder`. Como mucho dos ciclos `coder`-`qa`; después, parar y consultar al usuario.
+- En proyectos web, los tests de navegador usan Playwright, viven en el proyecto y corren también en GitHub Actions. Instalarlo requiere permiso en cada proyecto.
+- El usuario puede lanzarlos con `/code` y `/qa`.
+
+## 8. Revisar pull requests
 
 - Revisar después de abrir un pull request y cuando el usuario lo pida con `/pr-review`. Revisa Codex; el subagente `pr-reviewer` (Sonnet) solo si Codex no puede. Nunca Opus.
 - Ejecutar en segundo plano: `python3 ~/.claude/skills/pr-review/codex_review.py review --repo <ruta> --pr <n>`. En la segunda ronda, añadir `--previous <SHA> --findings <archivo>`.
@@ -74,18 +83,18 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - El revisor no edita, no aprueba ni fusiona.
 - Verificar cada hallazgo antes de corregirlo, y explicar al usuario los que se descarten.
 
-## 8. Calidad
+## 9. Calidad
 
 - Una tarea está terminada cuando pasan los tests y se ha comprobado que el cambio funciona.
 - Escribir tests para la lógica importante, sin exigir un porcentaje de cobertura.
 
-## 9. Pedir permiso antes de
+## 10. Pedir permiso antes de
 
 - Contratar servicios de pago.
 - Desplegar.
 - Añadir una dependencia importante. Las librerías pequeñas y habituales no lo necesitan.
 
-## 10. Elegir el modelo
+## 11. Elegir el modelo
 
 Usar siempre el modelo más sencillo que pueda hacer bien la tarea:
 
@@ -95,16 +104,17 @@ Usar siempre el modelo más sencillo que pueda hacer bien la tarea:
 
 Normas:
 
-- Si Haiku no puede con una tarea, valorar siempre Sonnet. Pasar a Opus solo si Sonnet ha fallado o está claro que no puede, explicando el motivo al usuario. Al resolverlo, volver a Sonnet.
+- Si Haiku no puede con una tarea, pasar a Sonnet.
+- Opus nunca asume una tarea sin preguntar antes al usuario, tampoco cuando fallan Haiku o Sonnet. Tras dos intentos fallidos con Sonnet, parar, explicar lo probado y preguntar. Con su permiso, al resolverlo se vuelve a Sonnet.
 - La sesión usa `opusplan`: Opus en modo plan y Sonnet en el resto. Entrar en modo plan para planificar y salir antes de ejecutar.
 - Si la sesión principal está en Opus fuera del modo plan, delegar la ejecución en un subagente con `model: sonnet`, salvo respuestas y consultas breves.
 - Indicar siempre `model` al lanzar un subagente que no lo tenga definido: sin él, puede heredar Opus.
 - Comprobar el resultado de un subagente antes de darlo por bueno.
 
-## 11. Seguridad
+## 12. Seguridad
 
 - No guardar nunca contraseñas, claves ni datos personales en notas o repositorios. Indicar solo dónde está cada secreto.
 
-## 12. Mantenimiento
+## 13. Mantenimiento
 
 - Pedir permiso antes de cambiar estas pautas. Los cambios se hacen en el repositorio de `claude-harness`, cuya ruta está en `~/.claude/CLAUDE.md`. Si solo cambian archivos de `guidelines/`, se permite el commit directo a `main`; el push requiere permiso.

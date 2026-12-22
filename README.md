@@ -45,6 +45,11 @@ Para actualizar, usa `update` en lugar de `git pull`: con enlaces, `git pull` ac
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano, y `clean_branches.py`. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
 | `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |
+| `claude/agents/coder.md` | Subagente con Sonnet que implementa los cambios y sus tests unitarios. |
+| `claude/agents/qa.md` | Subagente con Sonnet que escribe y ejecuta los demás tests, sin tocar el código de producción. |
+| `claude/hooks/role_guard.py` | Limita en `coder` y `qa` los comandos de Git y `gh`, los archivos que pueden editar y el acceso a tu navegador. No detiene escrituras hechas desde la terminal. |
+| `claude/skills/browser-testing/` | Cómo escribir tests de navegador con Playwright y usuarios ficticios. |
+| `claude/skills/code/`, `claude/skills/qa/` | Skills `/code` y `/qa`, para lanzar esos subagentes a mano. |
 | `git/hooks/commit-msg` | Rechaza commits que no sigan Conventional Commits. |
 | `third_party/` | Skills `caveman`, `grilling`, `grill-me` y `find-skills`, con versión fija. |
 
