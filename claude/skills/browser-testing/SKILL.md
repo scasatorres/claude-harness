@@ -73,7 +73,18 @@ use: { actionTimeout: 5_000, trace: 'retain-on-failure', screenshot: 'only-on-fa
 
 With a shared server, add `use.baseURL` and `webServer: { command, url, reuseExistingServer: false }`. Raise a timeout only if the app is slow by design, never to get green.
 
-Local or test data only. Add `e2e/.gitignore` with `.auth/`, `.data/`, `.logs/`, `.results/` and `.report/` (the HTML report, if used).
+Local or test data only. Add `e2e/.gitignore` with `.auth/`, `.data/`, `.logs/`, `.results/`, `.screens/` and `.report/` (the HTML report, if used).
+
+## Screenshots for design review
+
+Only with an approved mockup: from the browser tests, save each of its screens and states at 375 and 1280 px, with fictitious data.
+
+```js
+for (const width of [375, 1280]) {
+  await page.setViewportSize({ width, height: 800 });
+  await page.screenshot({ path: `e2e/.screens/<screen>-${width}.png`, fullPage: true });
+}
+```
 
 ## Explore
 

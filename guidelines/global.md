@@ -68,6 +68,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - En funcionalidades y cambios de varios archivos: delegar en el subagente `coder` (código y sus tests unitarios) y después en `qa` (tests de integración, funcionales, de navegador y de regresión). Los arreglos pequeños se hacen en la sesión principal.
 - Orden: plan con criterios de aceptación, `coder`, `qa`, `git`, pull request y revisión. Ambos reciben los criterios.
 - Los tests que no pasan por errores de la aplicación vuelven a `coder`. Como mucho dos ciclos `coder`-`qa`; después, parar y consultar al usuario.
+- Las diferencias que encuentre la comparación con la maqueta vuelven a `coder`, dentro de esos dos ciclos.
 - En proyectos web, los tests de navegador usan Playwright, viven en el proyecto y corren también en GitHub Actions. Instalarlo requiere permiso en cada proyecto.
 - El usuario puede lanzarlos con `/code` y `/qa`.
 
@@ -125,3 +126,8 @@ Normas:
 ## 13. Mantenimiento
 
 - Pedir permiso antes de cambiar estas pautas. Los cambios se hacen en el repositorio de `claude-harness`, cuya ruta está en `~/.claude/CLAUDE.md`. Si solo cambian archivos de `guidelines/`, se permiten el commit y el push directos a `main`, cada uno con autorización.
+
+## 14. Producto y diseño
+
+- Flujo: `/pm` → el usuario aprueba la idea → `grilling` → `designer` → el usuario aprueba la maqueta → `coder` → `qa` → `designer` compara una vez → pull request.
+- `designer`, solo en pantallas o flujos nuevos; los retoques pequeños siguen `DESIGN.md`. El usuario puede lanzarlo con `/design`.

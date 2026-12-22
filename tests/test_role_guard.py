@@ -130,14 +130,14 @@ class BashTest(unittest.TestCase):
                     self.assertEqual(bool(reason), blocked, reason)
 
     def test_blocked(self):
-        self.assert_decisions(("coder", "qa"), BLOCKED, True)
+        self.assert_decisions(("coder", "qa", "designer"), BLOCKED, True)
 
     def test_allowed(self):
-        self.assert_decisions(("coder", "qa"), ALLOWED, False)
+        self.assert_decisions(("coder", "qa", "designer"), ALLOWED, False)
 
-    def test_qa_cannot_reach_the_users_browser(self):
-        self.assert_decisions(("qa",), QA_BROWSER, True)
-        self.assert_decisions(("qa",), QA_BROWSER_ALLOWED, False)
+    def test_qa_and_designer_cannot_reach_the_users_browser(self):
+        self.assert_decisions(("qa", "designer"), QA_BROWSER, True)
+        self.assert_decisions(("qa", "designer"), QA_BROWSER_ALLOWED, False)
 
 
 class PathTest(unittest.TestCase):
@@ -179,6 +179,24 @@ class PathTest(unittest.TestCase):
                 self.assertFalse(self.blocked("coder", self.project / path), "new files are allowed")
                 self.make(path)
                 self.assertEqual(self.blocked("coder", self.project / path, "Edit"), not coder)
+
+    def test_designer_writes_only_mockups_and_design_md(self):
+        for path in ("docs/design/x/index.html", "DESIGN.md", "docs/design/x/shot.png"):
+            with self.subTest(path=path):
+                self.assertFalse(self.blocked("designer", self.project / path))
+                self.make(path)
+                self.assertFalse(self.blocked("designer", self.project / path, "Edit"))
+        for path in ("src/app.js", "e2e/a.spec.js", "docs/a.md", "docs/design", "docs/DESIGN.md",
+                     "src/DESIGN.md", "docs/design/../../src/a.js", "README.md", ".git/config",
+                     self.root / "docs" / "design" / "a.html", self.root / "DESIGN.md"):
+            with self.subTest(path=path):
+                self.assertTrue(self.blocked("designer", self.project / path))
+
+    def test_designer_cannot_leave_docs_design_through_a_symlink(self):
+        app = self.make("src/app.js")
+        (self.project / "docs" / "design").mkdir(parents=True)
+        (self.project / "docs" / "design" / "link").symlink_to(app.parent)
+        self.assertTrue(self.blocked("designer", "docs/design/link/app.js"))
 
     def test_relative_paths_dots_and_subfolders(self):
         self.make("e2e/a.spec.js")

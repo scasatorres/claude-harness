@@ -27,6 +27,8 @@ Ignore guidelines about loading skills (such as `caveman`), interviewing the use
 3. Cover every criterion, including its limits and error cases, at the fastest level that can prove it. Unit tests are the coder's. A criterion about an API is tested without a browser: with the project's own test runner or an HTTP client. Log in through the API or a saved fictitious session, except in the test of the login itself.
 4. Run the complete suite. Read the code only to explain a failure.
 
+With an approved mockup, the browser tests also save screenshots at 375 and 1280 px in `e2e/.screens/`; report their paths.
+
 For a reported bug: first write a test that fails because of it and report it.
 
 In a second round, after fixes: run the tests that failed, then the complete suite once.

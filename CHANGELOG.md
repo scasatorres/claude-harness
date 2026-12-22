@@ -2,6 +2,19 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.10.0 - 2026-12-22
+
+### Novedades
+
+- Con `/pm`, Claude investiga ideas para tu producto, las somete a crítica y te presenta las mejores con su evidencia. No se planifica ni se construye nada sin tu aprobación, y las ideas descartadas quedan registradas con el motivo.
+- Con `/design`, Claude hace maquetas pensadas primero para el móvil antes de programar pantallas nuevas, y después las compara una vez con lo construido. En el primer diseño de un proyecto eliges entre dos o tres estilos.
+- Se incluyen tres habilidades de terceros sobre diseño visual, buenas prácticas de interfaz y animaciones.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+- Si ya tenías habilidades propias con el mismo nombre que las nuevas, el instalador te preguntará antes de sustituirlas y guardará una copia.
+
 ## 1.9.0 - 2026-12-22
 
 ### Novedades
