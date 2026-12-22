@@ -59,7 +59,7 @@ DISABLED = ("code_mode_host", "shell_tool", "unified_exec", "shell_snapshot", "v
             "sleep_tool", "skill_mcp_dependency_install", "apps", "plugins", "remote_plugin", "hooks",
             "tool_suggest", "image_generation", "browser_use", "computer_use", "in_app_browser", "goals")
 # The only environment variables the codex process receives.
-ENVIRONMENT = ("HOME", "PATH", "TMPDIR", "LANG", "USER", "CODEX_HOME", "HTTP_PROXY", "HTTPS_PROXY",
+ENVIRONMENT = ("HOME", "PATH", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "LC_MESSAGES", "USER", "CODEX_HOME", "HTTP_PROXY", "HTTPS_PROXY",
                "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy",
                "SSL_CERT_FILE", "SSL_CERT_DIR", "CODEX_CA_CERTIFICATE", "NODE_EXTRA_CA_CERTS")
 CONTEXT_LIMIT = 600_000  # characters of diff and files
@@ -79,6 +79,9 @@ BULK = re.compile(r"(^|/)(node_modules|vendor|third_party|dist|build)/|\.(lock|m
 LIMIT_ERROR = re.compile(r"usage.?limit|quota|spend.?limit|credits.{0,10}depleted|out of credits", re.I)
 LOGIN_ERROR = re.compile(r"not logged in|401 unauthorized|refresh.?token|log ?in again", re.I)
 CREDENTIALS = re.compile(r"(\b[a-z][a-z0-9+.-]*://)[^/\s]*@", re.I)
+# In code the rest of the URL stays, so that a hard-coded password can still be reported.
+# A value that starts like `${PASSWORD}`, `{password}` or `<password>` is a placeholder.
+URL_PASSWORDS = re.compile(r"(\b[a-z][a-z0-9+.-]*://[^/\s:@\"'`]*:)(?![$%{<])[^/\s@\"'`]+(?=@)", re.I)
 TOKENS = re.compile(r"(?<![A-Za-z0-9_-])(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|sk-[A-Za-z0-9_-]{32,}"
                     r"|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abprs]-[A-Za-z0-9-]{10,})"
                     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)")
@@ -112,7 +115,7 @@ def is_sensitive(path):
 
 
 def codex_env():
-    return {k: v for k, v in os.environ.items() if k in ENVIRONMENT or k.startswith("LC_")}
+    return {k: v for k, v in os.environ.items() if k in ENVIRONMENT}
 
 
 def clean_env(**extra):
@@ -386,6 +389,9 @@ def build_prompt(source, key, data, previous, findings):
         note = f"Second round. Previously reviewed head SHA: {previous}."
         if source.has(previous):
             source.stop_on_secrets(previous, source.head)
+            if source.git("merge-base", "--is-ancestor", previous, source.head, check=False).returncode:
+                note += (" That commit is not an ancestor of the head: the branch was rewritten. Say so, and "
+                         "tell apart the changes that come from the base branch.")
             ranges.append(("changes since the previous round", previous))
         else:
             note += " That commit is no longer available: say so and review the whole pull request."
@@ -460,8 +466,8 @@ def build_prompt(source, key, data, previous, findings):
 
 
 def private_code(text):
-    """Code is left as written, except for the current user's home folder."""
-    return text.replace(str(Path.home()), "~")
+    """Code is left as written, except for passwords in URLs and the current user's home folder."""
+    return URL_PASSWORDS.sub(r"\1[contraseña oculta]", text).replace(str(Path.home()), "~")
 
 
 # --- Codex ----------------------------------------------------------------------

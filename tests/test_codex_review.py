@@ -15,14 +15,15 @@ FAKE_CODEX = r'''
 import json, os, subprocess, sys
 from pathlib import Path
 args = sys.argv[1:]
-# Only allowlisted variables arrive, so the tests steer this fake through `LC_*` ones.
-mode = os.environ.get("LC_TEST_MODE", "ok")
+# Only allowlisted variables arrive, so the tests steer this fake through one of them.
+steer = json.loads(os.environ["CODEX_HOME"])
+mode = steer.get("TEST_MODE", "ok")
 if args[:2] == ["login", "status"]:
     sys.exit(1 if mode == "logged-out" else 0)
 prompt = sys.stdin.read()
-Path(os.environ["LC_TEST_RECORD"]).write_text(json.dumps({
+Path(steer["TEST_RECORD"]).write_text(json.dumps({
     "args": args, "prompt": prompt, "cwd": os.getcwd(), "cwd_files": os.listdir("."), "env": sorted(os.environ)}))
-model = os.environ.get("LC_TEST_USED_MODEL") or args[args.index("--model") + 1]
+model = steer.get("TEST_USED_MODEL") or args[args.index("--model") + 1]
 effort = json.loads(next(a for a in args if a.startswith("model_reasoning_effort=")).split("=", 1)[1])
 sys.stderr.write(f"OpenAI Codex\n--------\nmodel: {model}\nreasoning effort: {effort}\n--------\nuser\n" + prompt)
 if mode == "rejected":
@@ -128,7 +129,7 @@ class Fixture:
         self.env = {
             **self.ENV, "PATH": f"{self.bin}{os.pathsep}{PATH}", "HOME": str(self.home),
             "TMPDIR": str(self.tmp), "GIT_SSH_COMMAND": str(self.bin / "fake-ssh"),
-            "FAKE_ORIGIN": str(root / "origin.git"), "LC_TEST_RECORD": str(root / "record.json"),
+            "FAKE_ORIGIN": str(root / "origin.git"), "TEST_RECORD": str(root / "record.json"),
             "GH_LOG": str(root / "gh.log"), "HOOK_LOG": str(root / "ran-hook"),
         }
         (self.home / ".gitconfig").write_text(
@@ -141,7 +142,9 @@ class Fixture:
         return result.stdout.strip()
 
     def run_script(self, *args, script=SCRIPT, **env):
-        return subprocess.run([sys.executable, str(script), *args], env={**self.env, **env},
+        env = {**self.env, **env}
+        env["CODEX_HOME"] = json.dumps({k: v for k, v in env.items() if k.startswith("TEST_")})
+        return subprocess.run([sys.executable, str(script), *args], env=env,
                               cwd=self.root, text=True, capture_output=True)
 
     def consent(self, answer="allow"):
@@ -305,13 +308,14 @@ class CodexReviewTest(unittest.TestCase):
         f = self.f
         f.allow()
         secrets = {name: "x" for name in ("GH_TOKEN", "GITHUB_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
-                                          "AWS_SECRET_ACCESS_KEY", "SSH_AUTH_SOCK", "CLAUDE_CODE_OAUTH_TOKEN")}
+                                          "AWS_SECRET_ACCESS_KEY", "SSH_AUTH_SOCK", "CLAUDE_CODE_OAUTH_TOKEN", "LC_ACCESS_TOKEN")}
         result = f.review(HTTPS_PROXY="http://proxy:1", **secrets)
         self.assertEqual(result.returncode, 0, result.stderr)
         names = f.record()["env"]
         self.assertIn("HTTPS_PROXY", names)
-        allowed = {"HOME", "PATH", "TMPDIR", "LANG", "USER", "HTTPS_PROXY", "__CF_USER_TEXT_ENCODING"}
-        self.assertEqual([n for n in names if n not in allowed and not n.startswith("LC_")], [])
+        allowed = {"HOME", "PATH", "TMPDIR", "LANG", "USER", "HTTPS_PROXY", "CODEX_HOME", "LC_CTYPE",
+                   "__CF_USER_TEXT_ENCODING"}
+        self.assertEqual([n for n in names if n not in allowed], [])
 
     def test_sensitive_files_and_history_are_never_sent(self):
         f = self.f
@@ -408,9 +412,9 @@ class CodexReviewTest(unittest.TestCase):
     def test_a_rejected_or_switched_model_fails_with_the_reason(self):
         f = self.f
         f.allow()
-        cases = (({"LC_TEST_MODE": "rejected"}, "is not supported"), ({"LC_TEST_USED_MODEL": "cheaper"}, "cheaper"))
+        cases = (({"TEST_MODE": "rejected"}, "is not supported"), ({"TEST_USED_MODEL": "cheaper"}, "cheaper"))
         with ThreadPoolExecutor() as pool:
-            runs = [pool.submit(f.review, LC_TEST_RECORD=str(f.root / f"record{i}.json"), **env)
+            runs = [pool.submit(f.review, TEST_RECORD=str(f.root / f"record{i}.json"), **env)
                     for i, (env, _) in enumerate(cases)]
         for run, (env, reason) in zip(runs, cases):
             with self.subTest(env=env):
@@ -432,6 +436,31 @@ class CodexReviewTest(unittest.TestCase):
         self.assertIn('source="changes since the previous round"', prompt)
         self.assertIn("EARLIER_FINDING", prompt)
         self.assertNotIn("no longer available", prompt)
+        self.assertNotIn("That commit is not an ancestor", prompt)
+
+    def test_second_round_after_a_rewritten_branch(self):
+        f = self.f
+        f.allow()
+        f.push_pr({"app.py": "x = 2\n"})
+        previous = f.head
+        # GitHub still serves the old commit after a force push.
+        f.git("push", "-q", str(f.root / "origin.git"), f"{previous}:refs/heads/old")
+        f.git("switch", "-q", "feat/x")
+        f.git("reset", "-q", "--hard", "HEAD~1")
+        f.push_pr({"app.py": "x = 3\n"})
+        self.assertEqual(f.review("--previous", previous).returncode, 0)
+        self.assertIn("That commit is not an ancestor of the head", f.record()["prompt"])
+
+    def test_url_passwords_are_hidden_but_reportable(self):
+        f = self.f
+        f.allow()
+        f.push_pr({"settings.py": 'A = "postgres://app:hunter2@db.example.com/x"\n'
+                                  'B = "postgres://app:${DB_PASSWORD}@db.example.com/x"\n'})
+        self.assertEqual(f.review().returncode, 0)
+        prompt = f.record()["prompt"]
+        self.assertNotIn("hunter2", prompt)
+        self.assertIn("postgres://app:[contraseña oculta]@db.example.com/x", prompt)
+        self.assertIn("postgres://app:${DB_PASSWORD}@db.example.com/x", prompt)
 
     def test_a_merged_pull_request_keeps_its_diff(self):
         f = self.f
@@ -485,10 +514,7 @@ class CodexReviewTest(unittest.TestCase):
         config = json.loads(f.config().read_text())
         self.assertEqual(config["codex_review"]["consent"], {"example.com/Owner/proj": "allow"})
         link = f.home / ".claude" / "skills" / "pr-review" / "codex_review.py"
-        review = subprocess.run([sys.executable, str(link), "review", "--repo", str(f.work), "--pr", "1"],
-                                env={**f.env, "PR": json.dumps({
-                                    "number": 1, "title": "t", "body": "b", "baseRefName": "main",
-                                    "headRefOid": f.head})}, text=True, capture_output=True)
+        review = f.review(script=link)
         self.assertEqual(review.returncode, 0, review.stderr)
         self.assertIn("## Report", f.record()["prompt"])
 
@@ -515,7 +541,7 @@ class CodexReviewTest(unittest.TestCase):
         cases = (("logged-out", 3, ()), ("limit", 6, ()), ("broken", 1, ()), ("sleep", 1, ("--timeout", "1")),
                  ("ran-command", 1, ()))
         with ThreadPoolExecutor() as pool:
-            runs = [pool.submit(f.review, *extra, LC_TEST_MODE=mode, LC_TEST_RECORD=str(f.root / f"{mode}.json"))
+            runs = [pool.submit(f.review, *extra, TEST_MODE=mode, TEST_RECORD=str(f.root / f"{mode}.json"))
                     for mode, _, extra in cases]
         for run, (mode, code, _) in zip(runs, cases):
             with self.subTest(mode=mode):
