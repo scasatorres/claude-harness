@@ -26,6 +26,13 @@ BLOCKED = [
     "find . -exec git add {} +", "if true; then git commit; fi", "bash <<'EOF'\ngit push\nEOF",
     "cat <<EOF\n$(git push)\nEOF", "cat <<'EOF' > a\nx\nEOF\ngit push", "git status # it's\ngit push",
     "gh pr create --title x", "gh pr merge 1", "gh pr comment 1 -b x", "gh pr checkout 1",
+    "g=git; $g commit -m x", "g=git; ${g} push", '"$g" push', "${g:-/usr/bin/git} push", "gi${x}t push",
+    "/usr/bin/$g push", "cd x && $g add .", "FOO=1 $g commit", "if true; then $g push; fi", "env A=1 $g push",
+    "sudo -u bob $g push", "timeout 5 $g push", "xargs -I {} $g add {}", "find . -exec $g add {} +",
+    "nohup nice -n 5 $g push", ">log $g push", "2>/dev/null $g push", "echo $($g stash)", 'bash -c "$g push"',
+    'sh -c "$cmd"', 'eval "$cmd"', "((git push))", "git log >x; $g push", "[[ -n $a ]] && $g push",
+    "gh api -X $M repos/o/r", 'gh api --method "$M" repos/o/r', "gh api --method=${M} repos/o/r",
+    "gh api -X$M repos/o/r", "gh api -X GET -X DELETE repos/o/r", "gh api -iXDELETE repos/o/r",
     "gh repo delete x", "gh repo clone x", "gh run rerun 1", "gh run download 1", "gh secret set A",
     "gh -R o/r issue close 1", "gh api -X DELETE repos/o/r", "gh api repos/o/r/issues -f title=x",
     "gh api graphql -f query=x", "gh auth token", "gh auth status --show-token", "git commit -m 'open",
@@ -42,6 +49,12 @@ ALLOWED = [
     "node --test test/*.test.js 2>&1 | tail -20", "python3 -m pytest -q", "PORT=0 node server.js",
     'grep -rn "git commit" src', "cat .gitignore", "ls .git", 'echo "git push is not allowed here"',
     "node - <<'EOF'\nconst s = 'git push'; // it's data\nconsole.log(`git ${s}`)\nEOF",
+    "PORT=3201 npm start", "PORT=$PORT npm start", "kill $PID", 'kill "$(cat server.pid)"', '"$DIR/file" a',
+    "${DIR}/bin/tool --flag", "env PORT=$P npm start", "timeout $T npm test", "xargs rm $f", "sudo kill $PID",
+    'command -v "$tool"', "echo $HOME $PATH", "npm test > $LOG 2>&1", 'node x.js 2> "$err"', "cat < $input",
+    "n=$(($n+1))", "(( $x > 0 )) && echo ok", "[[ -n $a && $b == c ]] && echo ok", 'files=($a $b); ls "${files[@]}"',
+    "for f in $FILES; do cat $f; done", 'bash "$SCRIPT"', 'gh api "repos/$OWNER/$REPO/pulls"',
+    "gh api -X GET repos/o/r -f q=$Q", "git log 2>&1 | head", "git branch -a 2>/dev/null",
     "cat <<EOF\nit's fine\nEOF", "find . -name '*.test.js' -not -path './node_modules/*'",
 ]
 QA_BROWSER = [
@@ -54,11 +67,17 @@ QA_BROWSER = [
     "node -e \"chromium.launchPersistentContext(dir, {channel: 'chrome'})\"",
     "npx playwright codegen --channel=msedge --user-data-dir=/x", 'open -a "Google Chrome" http://x',
     "open http://localhost:3000", "npm start & open http://localhost:3000",
+    "node -e \"require('puppeteer').connect(o)\"", "node - <<'EOF'\nawait puppeteer.connect(options)\nEOF",
+    "node -e \"p.connect({ browserURL: 'http://127.0.0.1:9222' })\"", "node -e \"p.connect({browserWSEndpoint: ws})\"",
+    "node -e \"chromium.connect('ws://localhost:9222/devtools/browser/abc')\"",
+    "node -e \"chromium.connect({ wsEndpoint: 'http://127.0.0.1:9222' })\"",
     '"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless',
     "cp -r ~/Library/Application\\ Support/Google/Chrome /tmp/p",
 ]
 QA_BROWSER_ALLOWED = [
-    "node -e \"chromium.launch()\"", "npx playwright test --headed", "npx playwright install chromium",
+    "node -e \"chromium.launch()\"", "node -e \"require('puppeteer').launch({headless: true})\"",
+    "node -e \"chromium.connect('ws://localhost:40123/server')\"", "node -e \"db.connect('localhost:5432')\"",
+    "grep -rn puppeteer.connect src", "npx playwright test --headed", "npx playwright install chromium",
     "node -e \"chromium.launch({channel: 'chrome'})\"", "grep -rn connectOverCDP tests",
     "mocha --extension ts", "npx playwright show-trace test-results/a/trace.zip",
     # Saved sessions of fictitious users.
@@ -128,9 +147,19 @@ class PathTest(unittest.TestCase):
         self.root = Path(os.path.realpath(temporary.name))
         self.project = self.root / "tests" / "my project"  # A parent called tests must not count.
         (self.project / ".git").mkdir(parents=True)
-        previous = os.environ.pop("CLAUDE_PROJECT_DIR", None)
-        if previous is not None:
-            self.addCleanup(os.environ.__setitem__, "CLAUDE_PROJECT_DIR", previous)
+        self.set_env("CLAUDE_PROJECT_DIR", None)
+        self.set_env("HOME", str(self.root / "home"))
+
+    def set_env(self, name, value):
+        previous = os.environ.pop(name, None)
+        if value is not None:
+            os.environ[name] = value
+
+        def restore():
+            os.environ.pop(name, None)
+            if previous is not None:
+                os.environ[name] = previous
+        self.addCleanup(restore)
 
     def blocked(self, role, path, tool="Write", cwd=None):
         key = "notebook_path" if tool == "NotebookEdit" else "file_path"
@@ -171,14 +200,58 @@ class PathTest(unittest.TestCase):
         self.assertTrue(self.blocked("qa", "tests/folder/app.js"))
         self.assertTrue(self.blocked("coder", "src/spec.js"))
 
-    def test_qa_stays_inside_the_project(self):
+    def test_writes_stay_inside_the_project(self):
         other = self.root / "other"
         (other / ".git").mkdir(parents=True)
-        self.assertTrue(self.blocked("qa", other / "tests" / "a.py"))
-        self.assertTrue(self.blocked("qa", self.root / "loose" / "tests" / "a.py"))
-        os.environ["CLAUDE_PROJECT_DIR"] = str(other)
-        self.addCleanup(os.environ.pop, "CLAUDE_PROJECT_DIR", None)
+        outside = [other / "tests" / "a.py", self.root / "loose" / "tests" / "a.py",
+                   self.root / "home" / ".ssh" / "config", self.root / "home" / ".claude" / "settings.json"]
+        for role in ("coder", "qa"):
+            for path in outside:
+                with self.subTest(role=role, path=path):
+                    self.assertTrue(self.blocked(role, path))
+        self.set_env("CLAUDE_PROJECT_DIR", str(other))
         self.assertFalse(self.blocked("qa", other / "tests" / "a.py"))
+        self.assertFalse(self.blocked("coder", other / "src" / "a.py"))
+
+    def test_git_data_is_never_written(self):
+        for role in ("coder", "qa"):
+            for path in (".git/hooks/pre-commit", ".git/config", "src/../.GIT/hooks/tests/a.py"):
+                with self.subTest(role=role, path=path):
+                    self.assertTrue(self.blocked(role, path))
+            self.assertFalse(self.blocked(role, ".github/workflows/test.yml"))
+
+    def test_working_from_a_subfolder(self):
+        folder = self.project / "src" / "deep"
+        folder.mkdir(parents=True)
+        self.assertFalse(self.blocked("coder", self.project / "README.md", cwd=folder))
+        self.assertFalse(self.blocked("qa", self.project / "tests" / "a.py", cwd=folder))
+        self.assertTrue(self.blocked("coder", self.root / "tests" / "x.py", cwd=folder))
+
+    def test_linked_worktrees_are_the_same_project(self):
+        administration = self.project / ".git" / "worktrees" / "topic"
+        administration.mkdir(parents=True)
+        (administration / "commondir").write_text("../..\n")
+        worktree = self.root / "topic"
+        worktree.mkdir()
+        (worktree / ".git").write_text(f"gitdir: {administration}\n")
+        for cwd, target in ((self.project, worktree), (worktree, self.project)):
+            self.assertFalse(self.blocked("coder", target / "src" / "a.py", cwd=cwd))
+            self.assertFalse(self.blocked("qa", target / "tests" / "a.py", cwd=cwd))
+        self.assertTrue(self.blocked("qa", worktree / "src" / "a.py"))
+
+    def test_the_home_folder_is_not_a_project(self):
+        home = self.root / "home"
+        project = home / "git" / "app"
+        (project / ".git").mkdir(parents=True)
+        for kept_in_git in (False, True):
+            if kept_in_git:
+                (home / ".git").mkdir()
+            with self.subTest(kept_in_git=kept_in_git):
+                self.assertTrue(self.blocked("coder", home / ".ssh" / "config", cwd=home))
+                self.assertTrue(self.blocked("coder", home / ".claude" / "settings.json", cwd=home))
+                self.assertTrue(self.blocked("coder", home / ".ssh" / "config", cwd=project))
+                self.assertFalse(self.blocked("coder", project / "src" / "a.py", cwd=home))
+                self.assertFalse(self.blocked("qa", project / "tests" / "a.py", cwd=home))
 
 
 class ProcessTest(unittest.TestCase):

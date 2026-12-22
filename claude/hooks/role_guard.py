@@ -3,16 +3,25 @@
 Reads the hook payload on stdin. Exit 0 allows the call, exit 2 blocks it, and
 anything unreadable or unknown is blocked.
 
-Bash, both roles: only Git and gh commands that read. Other commands pass, so
-that the project's tools and tests run. `qa` also may not reach the user's real
-browser (CDP, extensions, real profiles). Fresh contexts and `storageState`
-files of fictitious users are allowed.
+Bash, both roles: only Git and gh commands that read, and no program name or
+`gh api` method taken from a variable (`$g commit`, `-X "$M"`), since it cannot
+be checked. Variables as arguments, in assignments or in a path before the
+program name pass. Other commands pass, so that the project's tools and tests
+run. `qa` also may not reach the user's real browser (CDP, attaching with
+Puppeteer or to a debugging port, extensions, real profiles). Fresh contexts and
+`storageState` files of fictitious users are allowed.
 
 Edit, Write and NotebookEdit, on the path after resolving symlinks and `..`,
 relative to the nearest folder with `.git` (else the working directory),
-ignoring case:
+ignoring case.
 
-- `qa` may write only inside the project, and only:
+Both roles may write only inside the project: the repository of the working
+directory or of CLAUDE_PROJECT_DIR, even when that is one of its subfolders, its
+linked worktrees, and repositories under those folders. The home folder is never
+a project: a session started there reaches only the repositories below it.
+Nothing inside `.git` may be written: a hook there would run code.
+
+- `qa`, moreover, may write only:
   - anything under a folder named e2e, test, tests, spec, __tests__,
     __fixtures__ or __mocks__, or under a top-level fixtures/;
   - test files by name: *.test|spec|e2e.<js or ts>, test_*.py, *_test.py,
@@ -24,9 +33,10 @@ ignoring case:
   tests/ or test/ under integration, functional or regression, or is named
   *.e2e.* or playwright.config.*.
 
-Limits: this covers the usual spellings, not obfuscation. Shell commands
-(redirections, sed, scripts, package managers) can bypass the path rules, and a
-test file or script can do what the Bash rules forbid.
+Limits: this covers the usual spellings, not obfuscation: a command substitution
+(`$(echo git) commit`), an alias or a here-string can still hide a program. Shell
+commands (redirections, sed, scripts, package managers) can bypass the path
+rules, and a test file or script can do what the Bash rules forbid.
 """
 import json
 import os
@@ -40,6 +50,14 @@ KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "}",
 WRAPPERS = {"env", "sudo", "doas", "xargs", "timeout", "gtimeout", "nice", "nohup", "command",
             "exec", "stdbuf", "setsid", "find", "arch", "caffeinate", "watch", "parallel", "time"}
 ASSIGNMENT = re.compile(r"[A-Za-z_]\w*\+?=")
+# Options of a wrapper that take the next word as their value.
+WRAPPER_VALUES = {"sudo": {"-u", "-g", "-h", "-p", "-C"}, "doas": {"-u", "-C"}, "env": {"-u", "-C", "-P"},
+                  "xargs": {"-I", "-J", "-n", "-P", "-L", "-s", "-E", "-d", "-a"}, "exec": {"-a"},
+                  "timeout": {"-s", "-k"}, "gtimeout": {"-s", "-k"}, "nice": {"-n"}, "watch": {"-n"},
+                  "caffeinate": {"-t", "-w"}, "parallel": {"-j"}}
+REDIRECTION = re.compile(r"[<>][&|]?$|&>>?$")
+ARITHMETIC = re.compile(r"\$?\(\(((?:[^()`$]|\$(?!\()|\([^()`$]*\))*)\)\)")
+ARRAY = re.compile(r"\b[A-Za-z_]\w*\+?=\((?:[^()`$]|\$(?!\())*\)")
 HEREDOC = re.compile(r"<<(-?)[ \t]*(\\?)(['\"]?)([A-Za-z_][\w.-]*)\3")
 
 
@@ -141,12 +159,20 @@ def segments(command):
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     lexer.commenters = ""
-    current = []
+    current, target = [], False
     for token in lexer:
         if token and all(char in SEPARATORS for char in token):
-            if current:
-                yield current
-            current = []
+            target = bool(REDIRECTION.search(token))
+            if target and not set(token) & set(";()\n`"):
+                # A redirection does not end the command: `2> x` is not a new one.
+                if current and current[-1].isdigit():
+                    current.pop()
+            else:
+                if current:
+                    yield current
+                current = []
+        elif target:
+            target = False  # The file of a redirection, not a word of the command.
         else:
             current.append(token)
     if current:
@@ -158,6 +184,34 @@ def command_words(tokens):
     while tokens and (tokens[0] in KEYWORDS or ASSIGNMENT.match(tokens[0])):
         tokens = tokens[1:]
     return tokens
+
+
+def hidden_program(tokens):
+    """The program word, if it comes from a variable and so cannot be checked."""
+    word = tokens[0]
+    name = os.path.basename(word)
+    if word != "$" and ("$" in name or ("${" in word and name.endswith("}"))):
+        return word
+    if name not in WRAPPERS:
+        return None
+    args = tokens[1:]
+    if name == "find":
+        found = (hidden_program(args[i + 1:]) for i, arg in enumerate(args)
+                 if arg in ("-exec", "-execdir", "-ok", "-okdir") and args[i + 1:])
+        return next(filter(None, found), None)
+    if name == "command" and args[:1] in (["-v"], ["-V"]):
+        return None
+    skip = 1 if name in ("timeout", "gtimeout") else 0  # The duration.
+    while args:
+        if args[0] in WRAPPER_VALUES.get(name, ()):
+            args = args[2:]
+        elif args[0].startswith("-") or ASSIGNMENT.match(args[0]):
+            args = args[1:]
+        elif skip:
+            skip, args = 0, args[1:]
+        else:
+            return hidden_program(args)
+    return None
 
 
 # --- Git and gh --------------------------------------------------------------
@@ -234,9 +288,13 @@ def check_gh(args):
         return None
     if args[0] == "api":
         rest = " ".join(args[1:])
-        method = re.search(r"(?:^| )(?:-X ?|--method[= ])(\w+)", rest)
+        methods = []
+        for index, arg in enumerate(args):
+            match = re.fullmatch(r"(?:-i*X|--method)(=?)(.*)", arg)
+            if match:
+                methods.append(match.group(2) or "".join(args[index + 1:index + 2]))
         sends = re.search(r"(?:^| )(?:-[fF]|--field|--raw-field|--input)", rest)
-        if "graphql" in rest or (method and method.group(1).upper() != "GET") or (sends and not method):
+        if "graphql" in rest or any(m.upper() != "GET" for m in methods) or (sends and not methods):
             return "`gh api` only with GET requests"
         return None
     if args[1:2] and args[1] in GH_READ.get(args[0], ()):
@@ -246,16 +304,34 @@ def check_gh(args):
     return f"`gh {' '.join(args[:2])}` is not a read-only gh command"
 
 
+def without_data(match):
+    # `((a b))` with two words in a row is not arithmetic: leave it to be checked.
+    return match.group(0) if re.search(r"""[\w}]\s+[\w$"']""", match.group(1)) else "0"
+
+
 def check(command):
     command, nested = strip_data(command)
     for inner in nested:
         reason = check(inner)
         if reason:
             return reason
+    # Variables inside arithmetic and arrays are values, not programs.
+    command = ARRAY.sub("x=0", ARITHMETIC.sub(without_data, command))
+    in_test = False
     for tokens in segments(command):
+        # `[[ a && $b ]]` is one test, although `&&` splits it.
+        if in_test:
+            in_test = "]]" not in tokens
+            continue
         tokens = command_words(tokens)
         if not tokens:
             continue
+        if tokens[0] == "[[":
+            in_test = "]]" not in tokens
+            continue
+        word = hidden_program(tokens)
+        if word:
+            return f"the program name `{word}` comes from a variable; write it out"
         # A wrapper runs one of its arguments: look at all of them.
         starts = range(len(tokens)) if os.path.basename(tokens[0]) in WRAPPERS else range(1)
         for index in starts:
@@ -268,7 +344,9 @@ def check(command):
             elif program == "eval":
                 reason = check(" ".join(rest))
             elif program in SHELLS:
-                reason = next(filter(None, (check(a) for a in rest if " " in a)), None)
+                scripts = [a for i, a in enumerate(rest)
+                           if " " in a or (i and re.fullmatch(r"-[a-z]*c", rest[i - 1]))]
+                reason = next(filter(None, map(check, scripts)), None)
             else:
                 continue
             if reason:
@@ -288,6 +366,9 @@ INSTALLED_CHANNEL = r"(?:channel['\"]?\s*[:=]\s*|--channel[= ])['\"]?(?:chrome|m
 BROWSER_RULES = (
     ("attaching to a running browser (CDP)",
      r"connectOverCDP|connect_over_cdp|--cdp-(?:endpoint|url)|cdpEndpoint|--remote-debugging-(?:port|pipe)"),
+    ("attaching to a running browser",
+     r"puppeteer(?:-core)?(?:['\"]\))?\s*\.\s*connect\b|\bbrowserURL\b|\bbrowserWSEndpoint\b"
+     r"|\b(?:chromium|firefox|webkit)\s*\.\s*connect\s*\([^;]*?(?::92\d\d\b|/devtools/)"),
     ("driving a browser extension", r"--load-extension|(?:playwright|mcp)[^\n;|&]*\s--extension\b"),
     ("using a real browser profile", REAL_PROFILE),
     ("opening the user's browser",
@@ -326,13 +407,50 @@ def is_within(path, folder):
     return path.startswith(os.path.join(folder, ""))
 
 
-def project_root(path, cwd):
-    folder = os.path.dirname(path)
+def repository(folder):
+    """The nearest folder, this one included, with `.git`."""
     while folder != os.path.dirname(folder):
         if os.path.exists(os.path.join(folder, ".git")):
             return folder
         folder = os.path.dirname(folder)
-    return cwd if is_within(path, cwd) else None
+    return None
+
+
+def common_git_dir(root):
+    """The Git folder that a repository and its linked worktrees share."""
+    git = os.path.join(root, ".git")
+    if os.path.isfile(git):
+        with open(git) as file:
+            git = os.path.join(root, file.read().partition("gitdir:")[2].strip())
+        shared = os.path.join(git, "commondir")
+        if os.path.isfile(shared):
+            with open(shared) as file:
+                git = os.path.join(git, file.read().strip())
+    return os.path.realpath(git)
+
+
+def holds_home(folder):
+    home = os.path.realpath(os.path.expanduser("~"))
+    return folder == home or is_within(home, folder)
+
+
+def project_root(target, cwd):
+    """The folder the path rules are relative to, or None outside the project."""
+    started = os.environ.get("CLAUDE_PROJECT_DIR")
+    repo = repository(os.path.dirname(target))
+    for folder in [cwd] + ([os.path.realpath(started)] if started else []):
+        project = repository(folder)
+        if project and holds_home(project):
+            project = None  # A home folder kept in Git is not a project.
+        base = project or folder
+        if holds_home(base):
+            if repo and is_within(repo, base) and not holds_home(repo):
+                return repo
+        elif is_within(target, base):
+            return repo or base
+        elif repo and project and common_git_dir(repo) == common_git_dir(project):
+            return repo
+    return None
 
 
 def qa_may_write(parts, name):
@@ -359,14 +477,12 @@ def check_path(role, path, cwd):
     cwd = os.path.realpath(cwd)
     target = os.path.realpath(os.path.join(cwd, path))
     root = project_root(target, cwd)
-    if role == "qa":
-        # Another repository is not the project, even if it has a tests folder.
-        started = os.environ.get("CLAUDE_PROJECT_DIR")
-        homes = [cwd] + ([os.path.realpath(started)] if started else [])
-        if not root or not any(root == home or is_within(root, home) or is_within(home, root) for home in homes):
-            return "qa writes only inside the project"
-    relative = os.path.relpath(target, root) if root else target.lstrip(os.sep)
+    if not root:  # Another repository is not the project, even if it has a tests folder.
+        return f"{role} writes only inside the project"
+    relative = os.path.relpath(target, root)
     parts = relative.lower().split(os.sep)
+    if ".git" in parts:
+        return f"{relative} is Git's own data"
     if role == "qa" and not qa_may_write(parts, os.path.basename(target)):
         return (f"qa writes only tests, fixtures, test configuration and test workflows, not {relative}; "
                 "report what needs changing")
