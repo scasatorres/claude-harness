@@ -38,11 +38,16 @@ Para actualizar, usa `update` en lugar de `git pull`: con enlaces, `git pull` ac
 | `claude/agents/git.md` | Subagente con Haiku para ramas, commits, push y pull requests. |
 | `claude/hooks/git_guard.py` | Bloquea en ese subagente las formas habituales de operaciones destructivas. |
 | `claude/hooks/caveman_reminder.sh` | Recuerda activar `caveman` al iniciar cada sesión. |
+| `"model": "opusplan"` en `settings.json` | Usa Opus en modo plan y Sonnet en el resto. |
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano. |
 | `git/hooks/commit-msg` | Rechaza commits que no sigan Conventional Commits. |
 | `third_party/` | Skills `caveman`, `grilling`, `grill-me` y `find-skills`, con versión fija. |
 
 El hook `commit-msg` se instala solo en los repositorios que crees o clones después. En uno existente, ejecuta `git init` dentro: no borra nada. No actúa en proyectos que usen `core.hooksPath`, como los que tienen Husky.
+
+## Modelo
+
+El instalador solo añade `opusplan` si no tienes un modelo configurado, y `uninstall` solo lo quita si lo añadió él. Para usar otro, cambia `model` en `~/.claude/settings.json` o usa `/model`: el instalador lo respetará y avisará de que la política de modelos de las pautas necesita `opusplan`.
 
 ## Vault de Obsidian (opcional)
 
