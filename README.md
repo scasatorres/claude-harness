@@ -47,7 +47,7 @@ El hook `commit-msg` se instala solo en los repositorios que crees o clones desp
 
 ## Modelo
 
-El instalador solo añade `opusplan` si no tienes un modelo configurado, y `uninstall` solo lo quita si lo añadió él. Para usar otro, cambia `model` en `~/.claude/settings.json` o usa `/model`: el instalador lo respetará y avisará de que la política de modelos de las pautas necesita `opusplan`.
+El instalador solo añade `opusplan` si no tienes un modelo configurado, y `uninstall` solo lo quita si lo añadió él; si después cambias de modelo y vuelves a instalar, deja de considerarlo suyo. Si falta `model` (por ejemplo, porque lo has borrado), al reinstalar lo añade de nuevo. Para usar otro, cambia `model` en `~/.claude/settings.json` o usa `/model`: el instalador lo respetará y avisará de que la política de modelos de las pautas necesita `opusplan`.
 
 ## Vault de Obsidian (opcional)
 

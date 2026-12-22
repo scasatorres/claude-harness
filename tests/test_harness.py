@@ -277,6 +277,14 @@ class ModelTest(HarnessCase):
         self.assertEqual(self.read_settings(), {"model": "haiku"})
         self.assertNotIn("model_set", self.state())
 
+    def test_a_model_chosen_again_after_switching_is_the_users(self):
+        self.install()
+        self.write_settings({**self.read_settings(), "model": "sonnet"})
+        self.install(())
+        self.write_settings({**self.read_settings(), "model": "opusplan"})
+        self.harness(("y",)).uninstall()
+        self.assertEqual(self.read_settings().get("model"), "opusplan")
+
     def test_dry_run_keeps_settings_and_record(self):
         self.write_settings({"theme": "dark"})
         before = snapshot(self.home)

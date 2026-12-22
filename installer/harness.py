@@ -406,6 +406,9 @@ class Harness:
         elif settings["model"] != MODEL:
             self.warnings.append(f"El modelo configurado es {settings['model']} y no se ha cambiado. "
                                  f"La política de modelos necesita {MODEL}.")
+            # The model is the user's choice now, so uninstall must not remove it later.
+            if not self.dry_run and self.state.pop("model_set", None):
+                self.write_json(self.state_file, self.state)
 
         def write():
             # Recorded before writing: an interruption must not lose track of our change.
