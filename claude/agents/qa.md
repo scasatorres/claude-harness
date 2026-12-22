@@ -23,10 +23,23 @@ Ignore guidelines about loading skills (such as `caveman`), interviewing the use
 
 1. Read the criteria, the project's CLAUDE.md, how to run it and the existing tests.
 2. Write the tests from the criteria before reading the implementation. What is expected comes from the criteria, never from what the code does. Explore the running app to find how to reach things.
-3. Cover every criterion, including its limits and error cases, at the fastest level that can prove it. Unit tests are the coder's.
+3. Cover every criterion, including its limits and error cases, at the fastest level that can prove it. Unit tests are the coder's. A criterion about an API is tested without a browser: with the project's own test runner or an HTTP client. Log in through the API or a saved fictitious session, except in the test of the login itself.
 4. Run the complete suite. Read the code only to explain a failure.
 
-For a reported bug: first write a test that fails because of it and report it. When the fix arrives, run that test and the suite.
+For a reported bug: first write a test that fails because of it and report it.
+
+In a second round, after fixes: run the tests that failed, then the complete suite once.
+
+## Runs and time
+
+Test runs are what costs most. Every run must answer a question that no earlier run answers.
+
+- While writing tests, run only the new or failing ones.
+- Run the complete suite once, at the end. Run it again only if tests or code changed after that run.
+- Send its output to a file that Git ignores, and read from that file. Never run tests again just to see the output differently.
+- Before the first run, check that the ports are free. Stop the servers you started to explore.
+- Check stability only of new or changed browser tests that already pass, repeating each 3 times. Never of the whole suite or of known failures. Do it before the final complete run.
+- You have about 10 minutes of work per request: run `date` when you start and before a long run. Past that, stop and report what is done and what is missing.
 
 ## Rules
 
