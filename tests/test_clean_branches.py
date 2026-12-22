@@ -156,11 +156,13 @@ class DeleteTest(CleanCase):
         self.assertNotIn("Se conservan", output)
 
     def test_tip_that_changes_in_between(self):
-        self.branch()
-        original, moved = module.git, []
+        tip = self.branch()
+        log = self.home / ".config" / "claude-harness" / "cleaned-branches.log"
+        original, moved, logged = module.git, [], []
 
         def racing(path, *args, **options):
             if args[0] == "update-ref" and not moved:
+                logged.append(log.read_text())  # Recorded before the deletion.
                 moved.append(self.git("commit-tree", "-p", "feat/x", "-m", "feat: late", "feat/x^{tree}",
                                       cwd=self.repo).stdout.strip())
                 self.git("update-ref", "refs/heads/feat/x", moved[0], cwd=self.repo)
@@ -170,6 +172,8 @@ class DeleteTest(CleanCase):
             output = self.run_clean()
         self.assertEqual(self.rev("refs/heads/feat/x"), moved[0])
         self.assertIn("ha cambiado", output)
+        self.assertIn(f"\tfeat/x\t{tip}\tPR #1\n", logged[0])
+        self.assertIn(f"\tfeat/x\t{tip}\tPR #1\tno borrada\n", log.read_text())
 
 
 class KeepTest(CleanCase):

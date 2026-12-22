@@ -117,15 +117,12 @@ def process_cwds():
     if os.path.islink("/proc/self/cwd"):
         try:
             result = []
-            for entry in os.scandir("/proc"):
-                if not entry.name.isdigit():
-                    continue
+            for name in filter(str.isdigit, os.listdir("/proc")):
                 try:
-                    result.append(os.readlink(f"/proc/{entry.name}/cwd"))
-                except PermissionError:
-                    if entry.stat().st_uid == os.getuid():
-                        return None
-                except (FileNotFoundError, ProcessLookupError):
+                    result.append(os.readlink(f"/proc/{name}/cwd"))
+                except (PermissionError, FileNotFoundError, ProcessLookupError):
+                    # Some are always unreadable, such as other users' or `systemd --user`.
+                    # The worktree is clean anyway, so skipping them loses no work.
                     pass
             return result
         except OSError:
@@ -339,10 +336,15 @@ class Cleaner:
                 git(self.repo, "worktree", "remove", tree, timeout=300)  # Never --force.
             if any(t.get("branch") == ref for t in worktrees(self.repo)):
                 raise Keep("se ha abierto en un worktree mientras se comprobaba")
+            entry = f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')}\t{self.slug}\t{branch}\t{tip}\tPR #{number}"
+            # On disk before the deletion, so that an interruption cannot lose the commit.
+            record.write(entry + "\n")
+            record.flush()
+            os.fsync(record.fileno())
             if git(self.repo, "update-ref", "--no-deref", "-d", ref, tip, ok=(0, 1, 128)).returncode:
+                record.write(entry + "\tno borrada\n")
                 removed = f" (su worktree {tree} sí se quitó)" if tree else ""
                 raise Keep("ha cambiado mientras se comprobaba" + removed)
-            record.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')}\t{self.slug}\t{branch}\t{tip}\tPR #{number}\n")
         # From here on the branch is gone: failures only leave harmless leftovers.
         try:
             git(self.repo, "config", "--local", "--remove-section", f"branch.{branch}", ok=(0, 1, 128))
