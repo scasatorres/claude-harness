@@ -47,6 +47,8 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - El detalle de las reglas está en `~/.claude/agents/git.md`. El usuario puede lanzarlo con `/git`.
 - Los pull requests los fusiona siempre el usuario.
 - Crear ramas y commits locales sin pedir permiso.
+- Las ramas fusionadas y sus worktrees se limpian automáticamente, sin pedir permiso, con `~/.claude/skills/git/clean_branches.py`, que solo borra tras comprobar en GitHub que el PR se fusionó. Se ejecuta al iniciar sesión; lanzarlo también (con el subagente `git`) cuando el usuario diga que ha fusionado un PR. No borrar a mano lo que conserve.
+- Todo repositorio nuevo de GitHub se crea con squash como única opción de fusión y borrado automático de las ramas fusionadas: `gh repo edit <propietario>/<repo> --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge`.
 - Pedir permiso antes de cada push o pull request.
 - Los pull requests siguen la plantilla del proyecto o, si no tiene, la común del harness. Al delegar uno, pasar los tests, las comprobaciones manuales, lo no probado y los riesgos.
 - El hook `~/.config/git/hooks/commit-msg` rechaza los mensajes incorrectos. Se instala solo al crear o clonar repositorios; en uno ya existente, ejecutar `git init` dentro. No saltárselo con `--no-verify`.

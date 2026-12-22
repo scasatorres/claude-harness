@@ -42,12 +42,27 @@ Para actualizar, usa `update` en lugar de `git pull`: con enlaces, `git pull` ac
 | `claude/hooks/git_guard.py` | Bloquea en ese subagente las formas habituales de operaciones destructivas. |
 | `claude/hooks/caveman_reminder.sh` | Recuerda activar `caveman` al iniciar cada sesión. |
 | `"model": "opusplan"` en `settings.json` | Usa Opus en modo plan y Sonnet en el resto. |
-| `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano. |
+| `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano, y `clean_branches.py`. |
+| `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
 | `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |
 | `git/hooks/commit-msg` | Rechaza commits que no sigan Conventional Commits. |
 | `third_party/` | Skills `caveman`, `grilling`, `grill-me` y `find-skills`, con versión fija. |
 
 El hook `commit-msg` se instala solo en los repositorios que crees o clones después. En uno existente, ejecuta `git init` dentro: no borra nada. No actúa en proyectos que usen `core.hooksPath`, como los que tienen Husky.
+
+## Limpieza de ramas
+
+Con «squash and merge», Git no sabe que una rama está fusionada y `git branch -d` se niega. `clean_branches.py` lo pregunta a GitHub:
+
+```bash
+python3 ~/.claude/skills/git/clean_branches.py [--repo RUTA] [--dry-run] [--quiet]
+```
+
+Necesita `gh` con la sesión iniciada. Solo borra una rama local si `origin` está en GitHub, un pull request del propio repositorio con ese nombre está fusionado y contiene la punta local, ningún pull request abierto la usa y no es la rama por defecto, `main`, `master`, `develop` ni la del directorio principal.
+
+Si está en un worktree, lo quita antes, salvo que esté bloqueado, tenga cambios, archivos sin seguimiento, submódulos, una operación en curso, archivos ignorados que no se regeneran (como `.env`) o un proceso trabajando dentro. Ante cualquier duda o error, conserva la rama. No toca ramas remotas ni stashes; solo quita `origin/<rama>` si la rama remota ya no existe.
+
+Al iniciar sesión se ejecuta solo, en segundo plano, como mucho una vez cada cinco minutos por repositorio, y sin mostrar nada. Cada borrado queda en `~/.config/claude-harness/cleaned-branches.log`. Para recuperar una rama: `git branch <rama> <sha>`. Si Git ya ha descartado el commit, descárgalo antes con `git fetch origin refs/pull/<número>/head`.
 
 ## Modelo
 

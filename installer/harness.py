@@ -13,6 +13,9 @@ from urllib.parse import urlsplit
 BLOCK_START = "<!-- claude-harness:start -->"
 BLOCK_END = "<!-- claude-harness:end -->"
 HOOK_COMMAND = 'sh "$HOME/.claude/hooks/caveman_reminder.sh"'
+CLEANUP_COMMAND = 'python3 -I "$HOME/.claude/hooks/clean_branches_hook.py" 2>/dev/null || true'
+# Our SessionStart hooks: command and name shown to the user.
+SESSION_HOOKS = {HOOK_COMMAND: "el hook de inicio", CLEANUP_COMMAND: "el hook de limpieza de ramas"}
 TEMPLATE_DIR = "~/.config/git/template"
 MODEL = "opusplan"  # Opus in plan mode, Sonnet otherwise.
 VAULT_NOTES = {"Pautas globales.md": "global.md", "Pautas del vault.md": "vault.md"}
@@ -186,14 +189,14 @@ class Harness:
 
     @staticmethod
     def without_hook(settings):
-        """Copy of the settings without our SessionStart hook."""
+        """Copy of the settings without our SessionStart hooks."""
         settings = json.loads(json.dumps(settings))
         hooks = settings.get("hooks", {})
         if not isinstance(hooks, dict) or not isinstance(hooks.get("SessionStart", []), list):
             raise HarnessError("La sección hooks de settings.json tiene un formato inesperado. No se ha cambiado nada.")
         groups = []
         for group in hooks.get("SessionStart", []):
-            kept = [h for h in group.get("hooks", []) if h.get("command") != HOOK_COMMAND]
+            kept = [h for h in group.get("hooks", []) if h.get("command") not in SESSION_HOOKS]
             if kept or not group.get("hooks"):
                 groups.append({**group, "hooks": kept} if "hooks" in group else group)
         if groups:
@@ -205,9 +208,9 @@ class Harness:
         return settings
 
     @staticmethod
-    def has_hook(settings):
+    def has_hook(settings, command):
         groups = settings.get("hooks", {}).get("SessionStart", [])
-        return any(h.get("command") == HOOK_COMMAND for g in groups for h in g.get("hooks", []))
+        return any(h.get("command") == command for g in groups for h in g.get("hooks", []))
 
     # --- Links ---------------------------------------------------------------
 
@@ -357,7 +360,7 @@ class Harness:
             raise HarnessError("Esto es un worktree temporal. Instala desde el repositorio principal.")
         # Validate everything before the first change.
         settings = self.read_json(self.settings_file, {})
-        clean = self.without_hook(settings)
+        self.without_hook(settings)  # Rejects an unexpected format.
         before, old_block, after = self.split_claude_md()
         self.choose_vault(vault, no_vault, auto_push)
         links = self.links()
@@ -370,7 +373,7 @@ class Harness:
         for path, source in links.items():
             self.link(path, source)
 
-        self.install_settings(settings, clean)
+        self.install_settings(settings)
 
         if old_block != self.block():
             if old_block is None and before.strip():
@@ -390,15 +393,15 @@ class Harness:
             self.warnings.append("core.hooksPath está configurado: Git ignorará el hook commit-msg.")
         self.finish("Instalado. Abre una sesión nueva de Claude Code." if self.changes else "Todo estaba al día.")
 
-    def install_settings(self, settings, clean):
-        """Add the hook and the default model with a single write and backup."""
+    def install_settings(self, settings):
+        """Add the missing hooks and the default model with a single write and backup."""
         added = []
-        if not self.has_hook(settings):
-            clean.setdefault("hooks", {}).setdefault("SessionStart", []).append(
-                {"hooks": [{"type": "command", "command": HOOK_COMMAND, "timeout": 5}]})
-            added.append("el hook de inicio")
-        else:
-            clean = settings
+        clean = json.loads(json.dumps(settings))
+        for command, name in SESSION_HOOKS.items():
+            if not self.has_hook(settings, command):
+                clean.setdefault("hooks", {}).setdefault("SessionStart", []).append(
+                    {"hooks": [{"type": "command", "command": command, "timeout": 5}]})
+                added.append(name)
         set_model = "model" not in settings
         if set_model:
             clean["model"] = MODEL
@@ -419,7 +422,7 @@ class Harness:
             self.write_json(self.settings_file, clean)
 
         if added:
-            self.do(f"Añadir {' y '.join(added)} a {self.settings_file}", write)
+            self.do(f"Añadir {', '.join(added)} a {self.settings_file}", write)
 
     def is_our_template(self, value):
         return value in (TEMPLATE_DIR, str(self.home / TEMPLATE_DIR[2:]))
@@ -445,7 +448,8 @@ class Harness:
             report(path.is_symlink() and os.readlink(path) == str(source) and path.exists(), str(path))
         self.config["vault"] = vault
         settings = self.read_json(self.settings_file, {})
-        report(self.has_hook(settings), "Hook de inicio en settings.json")
+        report(self.has_hook(settings, HOOK_COMMAND), "Hook de inicio en settings.json")
+        report(self.has_hook(settings, CLEANUP_COMMAND), "Hook de limpieza de ramas en settings.json")
         model = settings.get("model", MODEL)
         if model != MODEL:
             self.out(f"aviso  Modelo {model}, elegido por ti: la política de modelos necesita {MODEL}")
@@ -469,14 +473,14 @@ class Harness:
             raise HarnessError("Desinstalación cancelada.")
         for path in [Path(p) for p in self.state["links"]]:
             self.unlink(path)
-        removed = ["el hook de inicio"] if self.has_hook(settings) else []
+        removed = [name for command, name in SESSION_HOOKS.items() if self.has_hook(settings, command)]
         if not removed:
             clean = settings
         if self.state.get("model_set") and settings.get("model") == MODEL:
             clean = {k: v for k, v in clean.items() if k != "model"}
             removed.append(f"el modelo {MODEL}")
         if removed:
-            self.do(f"Quitar {' y '.join(removed)}", lambda: self.write_json(self.settings_file, clean))
+            self.do(f"Quitar {', '.join(removed)}", lambda: self.write_json(self.settings_file, clean))
         if not self.dry_run and self.state.pop("model_set", None):
             self.write_json(self.state_file, self.state)
         if block:
