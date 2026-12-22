@@ -1,0 +1,77 @@
+---
+tipo: pauta
+ambito: global
+estado: activa
+creado: 2026-12-22
+actualizado: 2026-12-22
+---
+
+# Pautas globales
+
+Normas comunes a todos los proyectos de software. Forman parte de `claude-harness`, y Claude Code las carga en cada sesión: conviene mantenerlas breves.
+
+## 1. Usar siempre la skill `caveman`
+
+- Invocar la skill `caveman` al empezar cada sesión, en todos los proyectos y sin excepción.
+- Objetivo: reducir el uso de tokens.
+- Un hook `SessionStart` lo recuerda al iniciar cada sesión.
+
+## 2. Pelotear ideas y proyectos antes de construir
+
+- Invocar la skill `grilling` antes de empezar un proyecto nuevo, una funcionalidad nueva o una decisión de arquitectura.
+- Los arreglos pequeños se hacen directamente, sin entrevista.
+- No construir hasta que el usuario confirme que el plan está claro.
+- El usuario también puede lanzarla con `/grill-me`, que llama a `grilling`.
+
+## 3. Arrancar proyectos
+
+Al arrancar un proyecto, seguir este orden:
+
+1. Entrevista con `grilling`, que incluye elegir las tecnologías. No hay tecnologías por defecto; si dos o tres proyectos coinciden, proponer una pauta.
+2. Repositorio en `~/git/<nombre>`, con un `CLAUDE.md` breve.
+3. Primera versión mínima que funcione.
+
+Si hay un vault configurado, seguir además las «Pautas del vault».
+
+## 4. Idioma
+
+- Conversación y notas en español.
+- Código, nombres y commits en inglés.
+
+## 5. Git
+
+- Delegar en el subagente `git` (Haiku) todo lo que cambie algo: ramas, commits, pull, push y pull requests. Hacerlo sin que el usuario lo pida. Las consultas (`status`, `diff`, `log`) se hacen directamente.
+- Pasarle la ruta del repositorio, la operación, qué cambió y por qué, los archivos exactos y el resultado de los tests. No ve la conversación. Pasar los tests antes de delegar.
+- Añadir la línea `AUTHORIZED: push` o `AUTHORIZED: pr` solo si el usuario ha autorizado esa operación concreta. Un permiso no vale para las siguientes.
+- Si se detiene por un conflicto, un error o una duda, lo resuelve el modelo principal.
+- El detalle de las reglas está en `~/.claude/agents/git.md`. El usuario puede lanzarlo con `/git`.
+- Una rama por tarea, creada desde `main` actualizado: `feat/password-reset`. Sin commits directos a `main`, salvo en el primer commit de un repositorio.
+- Los pull requests los fusiona siempre el usuario, con "squash and merge".
+- Crear ramas y commits locales sin pedir permiso.
+- Pedir permiso antes de cada push o pull request.
+- Usar siempre commits semánticos (Conventional Commits): `tipo(ámbito opcional): descripción`, en inglés e imperativo. Ejemplo: `feat(auth): add password reset`.
+- Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `style`, `build`, `ci`, `chore` y `revert`. Marcar los cambios incompatibles con `!` o con `BREAKING CHANGE:` en el pie.
+- Hacer un commit por cambio lógico, sin mezclar tipos.
+- El hook `~/.config/git/hooks/commit-msg` rechaza los mensajes incorrectos. Se instala solo al crear o clonar repositorios; en uno ya existente, ejecutar `git init` dentro. No saltárselo con `--no-verify`.
+
+## 6. Calidad
+
+- Una tarea está terminada cuando pasan los tests y se ha comprobado que el cambio funciona.
+- Escribir tests para la lógica importante, sin exigir un porcentaje de cobertura.
+
+## 7. Pedir permiso antes de
+
+- Contratar servicios de pago.
+- Desplegar.
+- Añadir una dependencia importante. Las librerías pequeñas y habituales no lo necesitan.
+
+## 8. Usar Haiku para tareas mecánicas
+
+- Delegar en un subagente con `model: haiku` las tareas que cumplan las tres condiciones: no requieren criterio, el resultado es fácil de comprobar y son lo bastante largas para compensar el arranque. Ejemplos: renombrados masivos, formateo o recopilar datos.
+- Diseño, depuración y revisión se quedan en el modelo principal.
+- Comprobar el resultado antes de darlo por bueno.
+
+## 9. Seguridad y mantenimiento
+
+- No guardar nunca contraseñas, claves ni datos personales en notas o repositorios. Indicar solo dónde está cada secreto.
+- Pedir permiso antes de cambiar estas pautas. Los cambios se hacen en el repositorio de `claude-harness`, cuya ruta está en `~/.claude/CLAUDE.md`. Si solo cambian archivos de `guidelines/`, se permite el commit directo a `main`; el push requiere permiso.
