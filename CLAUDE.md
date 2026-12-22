@@ -3,7 +3,7 @@
 Instalador y configuración global de Claude Code. Lee `README.md` para la estructura.
 
 - **Esta carpeta está activa:** la configuración del usuario enlaza a estos archivos. Mantenla siempre en `main`. Desarrolla en un worktree: `git worktree add ../claude-harness-<tema> -b <tipo>/<tema>`.
-- **Código:** siempre mediante pull request. Solo los cambios limitados a `guidelines/` pueden ir directos a `main`.
+- **Código:** siempre mediante pull request. Solo los cambios limitados a `guidelines/` pueden ir directos a `main`, con autorización para el commit y para el push.
 - **Changelog:** todo cambio que note el usuario (`feat`, `fix`, `perf`, `revert` o incompatible) añade una versión a `CHANGELOG.md`, también en los commits directos de `guidelines/`. `feat` sube la segunda cifra, `fix` y `perf` la tercera, y un cambio incompatible la primera. Escríbelo para el usuario, sin nombres de funciones ni hashes, con las secciones `Novedades`, `Mejoras`, `Correcciones` y `Qué tienes que hacer` (solo las necesarias). La CI lo comprueba en los pull requests.
 - **Datos personales:** nada de rutas, usuarios, remotos ni datos del vault. Eso va en `~/.config/claude-harness/`. Los tests lo comprueban.
 - **Tests:** `python3 -m unittest discover -s tests`. Usan una carpeta de usuario temporal; nunca ejecutes el instalador contra la real para probar.

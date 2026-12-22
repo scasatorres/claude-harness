@@ -55,6 +55,7 @@ La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano, y `clean_branches.py`. |
 | `claude/hooks/update_check_hook.py` | Avisa al iniciar la sesión de las versiones sin instalar. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
+| `claude/hooks/main_branch_guard.py` | Te pide autorización antes de cada commit o push a `main` o `master`, salvo en el vault. Revisa los comandos de las herramientas Bash y Monitor. |
 | `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |
 | `claude/agents/coder.md` | Subagente con Sonnet que implementa los cambios y sus tests unitarios. |
 | `claude/agents/qa.md` | Subagente con Sonnet que escribe y ejecuta los demás tests, sin tocar el código de producción. |
@@ -63,6 +64,8 @@ La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run
 | `claude/skills/code/`, `claude/skills/qa/` | Skills `/code` y `/qa`, para lanzar esos subagentes a mano. |
 | `git/hooks/commit-msg` | Rechaza commits que no sigan Conventional Commits. |
 | `third_party/` | Skills `caveman`, `grilling`, `grill-me` y `find-skills`, con versión fija. |
+
+El control de `main` y `master` reconoce las formas habituales: si no puede saber la rama o el destino, pregunta. No detecta alias, scripts que llamen a Git por dentro, `gh api` ni `git update-ref`. No afecta a lo que ejecutes en tu terminal y, si agota su límite de tiempo, Claude Code deja pasar el comando.
 
 El hook `commit-msg` se instala solo en los repositorios que crees o clones después. En uno existente, ejecuta `git init` dentro: no borra nada. No actúa en proyectos que usen `core.hooksPath`, como los que tienen Husky.
 

@@ -2,6 +2,17 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.8.0 - 2026-12-22
+
+### Novedades
+
+- Claude te pide autorización antes de cada commit o push a `main` o `master`, también en los cambios de pautas y en el primer commit de un repositorio. Si intenta los dos a la vez, se rechaza para que los autorices por separado.
+- El vault mantiene su commit y push automáticos.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.7.2 - 2026-12-22
 
 ### Mejoras

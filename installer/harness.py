@@ -20,10 +20,19 @@ BLOCK_END = "<!-- claude-harness:end -->"
 HOOK_COMMAND = 'sh "$HOME/.claude/hooks/caveman_reminder.sh"'
 CLEANUP_COMMAND = 'python3 -I "$HOME/.claude/hooks/clean_branches_hook.py" 2>/dev/null || true'
 UPDATE_COMMAND = 'python3 -I "$HOME/.claude/hooks/update_check_hook.py" 2>/dev/null || true'
-# Our SessionStart hooks: command and name shown to the user.
-SESSION_HOOKS = {HOOK_COMMAND: "el hook de inicio", CLEANUP_COMMAND: "el hook de limpieza de ramas",
-                 UPDATE_COMMAND: "el hook de aviso de actualizaciones"}
-HOOK_TIMEOUTS = {UPDATE_COMMAND: 8}  # Seconds; the rest use 5. It may wait for a fetch.
+# If the guard is missing or fails it asks: exit code 2 would block every command.
+MAIN_GUARD_COMMAND = ('python3 -I "$HOME/.claude/hooks/main_branch_guard.py" || printf \'%s\\n\' '
+                      '\'{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask",'
+                      '"permissionDecisionReason":"El control de main/master ha fallado: revisa el comando. '
+                      'Para repararlo, ejecuta ./install.sh en el harness."}}\'')
+Hook = collections.namedtuple("Hook", "name event matcher timeout")  # Seconds.
+# Our hooks, by command. The update check may wait for a fetch.
+HOOKS = {
+    HOOK_COMMAND: Hook("el hook de inicio", "SessionStart", None, 5),
+    CLEANUP_COMMAND: Hook("el hook de limpieza de ramas", "SessionStart", None, 5),
+    UPDATE_COMMAND: Hook("el hook de aviso de actualizaciones", "SessionStart", None, 8),
+    MAIN_GUARD_COMMAND: Hook("el hook de autorización en main", "PreToolUse", "Bash|Monitor", 10),
+}
 FETCH_TIMEOUT = 3  # Seconds that a session start may wait for the remote.
 FETCH_INTERVAL = 300  # Seconds between fetches of the session hook.
 UNRECORDED_VERSION = "1.6.0"  # Last version that did not record itself in state.json.
@@ -278,29 +287,34 @@ class Harness:
         return before, BLOCK_START + inside + BLOCK_END, after
 
     @staticmethod
-    def without_hook(settings):
-        """Copy of the settings without our SessionStart hooks."""
+    def without_hook(settings, commands=tuple(HOOKS)):
+        """Copy of the settings without our hooks, or only those of `commands`."""
         settings = json.loads(json.dumps(settings))
         hooks = settings.get("hooks", {})
-        if not isinstance(hooks, dict) or not isinstance(hooks.get("SessionStart", []), list):
+        events = {HOOKS[command].event for command in commands}
+        if not isinstance(hooks, dict) or not all(isinstance(hooks.get(e, []), list) for e in events):
             raise HarnessError("La sección hooks de settings.json tiene un formato inesperado. No se ha cambiado nada.")
-        groups = []
-        for group in hooks.get("SessionStart", []):
-            kept = [h for h in group.get("hooks", []) if h.get("command") not in SESSION_HOOKS]
-            if kept or not group.get("hooks"):
-                groups.append({**group, "hooks": kept} if "hooks" in group else group)
-        if groups:
-            hooks["SessionStart"] = groups
-        else:
-            hooks.pop("SessionStart", None)
+        for event in [e for e in hooks if e in events]:
+            groups = []
+            for group in hooks[event]:
+                kept = [h for h in group.get("hooks", []) if h.get("command") not in commands]
+                if kept or not group.get("hooks"):
+                    groups.append({**group, "hooks": kept} if "hooks" in group else group)
+            if groups:
+                hooks[event] = groups
+            else:
+                del hooks[event]
         if not hooks:
             settings.pop("hooks", None)
         return settings
 
     @staticmethod
-    def has_hook(settings, command):
-        groups = settings.get("hooks", {}).get("SessionStart", [])
-        return any(h.get("command") == command for g in groups for h in g.get("hooks", []))
+    def has_hook(settings, command, any_matcher=False):
+        hook = HOOKS[command]
+        groups = settings.get("hooks", {}).get(hook.event, [])
+        return any(h.get("command") == command for g in groups
+                   if any_matcher or hook.matcher is None or g.get("matcher") == hook.matcher
+                   for h in g.get("hooks", []))
 
     # --- Links ---------------------------------------------------------------
 
@@ -503,12 +517,14 @@ class Harness:
         """Add the missing hooks and the default model with a single write and backup."""
         added = []
         clean = json.loads(json.dumps(settings))
-        for command, name in SESSION_HOOKS.items():
+        for command, hook in HOOKS.items():
             if not self.has_hook(settings, command):
-                clean.setdefault("hooks", {}).setdefault("SessionStart", []).append(
-                    {"hooks": [{"type": "command", "command": command,
-                                "timeout": HOOK_TIMEOUTS.get(command, 5)}]})
-                added.append(name)
+                if self.has_hook(clean, command, any_matcher=True):  # In a group with another matcher.
+                    clean = self.without_hook(clean, (command,))
+                group = {"matcher": hook.matcher} if hook.matcher else {}
+                group["hooks"] = [{"type": "command", "command": command, "timeout": hook.timeout}]
+                clean.setdefault("hooks", {}).setdefault(hook.event, []).append(group)
+                added.append(hook.name)
         set_model = "model" not in settings
         if set_model:
             clean["model"] = MODEL
@@ -563,6 +579,7 @@ class Harness:
         report(self.has_hook(settings, HOOK_COMMAND), "Hook de inicio en settings.json")
         report(self.has_hook(settings, CLEANUP_COMMAND), "Hook de limpieza de ramas en settings.json")
         report(self.has_hook(settings, UPDATE_COMMAND), "Hook de aviso de actualizaciones en settings.json")
+        report(self.has_hook(settings, MAIN_GUARD_COMMAND), "Hook de autorización en main en settings.json")
         model = settings.get("model", MODEL)
         if model != MODEL:
             self.out(f"aviso  Modelo {model}, elegido por ti: la política de modelos necesita {MODEL}")
@@ -586,7 +603,8 @@ class Harness:
             raise HarnessError("Desinstalación cancelada.")
         for path in [Path(p) for p in self.state["links"]]:
             self.unlink(path)
-        removed = [name for command, name in SESSION_HOOKS.items() if self.has_hook(settings, command)]
+        removed = [hook.name for command, hook in HOOKS.items()
+                   if self.has_hook(settings, command, any_matcher=True)]
         if not removed:
             clean = settings
         if self.state.get("model_set") and settings.get("model") == MODEL:
