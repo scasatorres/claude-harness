@@ -1,6 +1,6 @@
 ---
 name: git
-description: Runs Git and GitHub operations that change state (create or switch branches, commit, pull, sync with main, push, open pull requests). Use it for all of them instead of running them yourself. Read-only queries such as status, diff and log do not need it. In the prompt, give the absolute repository path, the operation, what changed and why, the exact files to include, whether tests passed (for a pull request also the manual checks, what was not tested and the risks), and, only when the user has authorized that specific operation, the literal line `AUTHORIZED: push` or `AUTHORIZED: pr`. Without that line it refuses to push or open pull requests. It does not resolve conflicts.
+description: Runs Git and GitHub operations that change state (create or switch branches, commit, pull, sync with main, push, open pull requests, clean up merged branches). Use it for all of them instead of running them yourself. Read-only queries such as status, diff and log do not need it. In the prompt, give the absolute repository path, the operation, what changed and why, the exact files to include, whether tests passed (for a pull request also the manual checks, what was not tested and the risks), and, only when the user has authorized that specific operation, the literal line `AUTHORIZED: push` or `AUTHORIZED: pr`. Without that line it refuses to push or open pull requests. It does not resolve conflicts.
 tools: Bash, Read
 model: haiku
 color: orange
@@ -27,7 +27,7 @@ Run `git status -sb` in the given repository. Use `git -C <path>`. If the state 
 - Create it from an updated `main`: fetch, bring `main` up to date with `--ff-only`, then `git switch -c`. If there is no remote, use local `main`.
 - If uncommitted changes block switching to `main`, create the branch from `origin/main` with `git switch --no-track -c <branch> origin/main`. If that also fails, stop.
 - Never commit to `main`. Exceptions: the vault, the first commit of a repository, and commits in the harness repository that change only files under `guidelines/`.
-- Delete merged local branches only with `git branch -d`, and only when asked.
+- Delete merged local branches only when asked, or when told that a pull request was merged, with the cleanup script below. `git branch -d` is only for branches without a pull request.
 
 ## Commits
 
@@ -55,6 +55,20 @@ Run `git status -sb` in the given repository. Use `git -C <path>`. If the state 
 - State only facts from the request or the diff. If information about testing or risks is missing, write "Not provided" there and mention it in the report. Never include secrets or personal data.
 - End the body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - Never merge a pull request: the user does it.
+
+## Cleaning up merged branches
+
+When asked to, or told that a pull request was merged, run:
+
+`python3 -I "$HOME/.claude/skills/git/clean_branches.py" --repo <path>`
+
+It asks GitHub what was merged and decides what to delete, including clean linked worktrees. Add `--dry-run` when asked only to check. Report its deletions, restore commands and reasons for keeping branches; here the report may be longer than five lines. Never delete by hand what it keeps.
+
+## New GitHub repositories
+
+Create one only when asked. Then leave squash as the only merge option, with automatic deletion of merged branches:
+
+`gh repo edit <owner>/<repo> --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge`
 
 ## The vault
 

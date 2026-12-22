@@ -48,6 +48,8 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Una rama por tarea, creada desde `main` actualizado: `feat/password-reset`. Sin commits directos a `main`, salvo en el primer commit de un repositorio.
 - Los pull requests los fusiona siempre el usuario, con "squash and merge".
 - Crear ramas y commits locales sin pedir permiso.
+- Las ramas fusionadas y sus worktrees se limpian automáticamente, sin pedir permiso, con `~/.claude/skills/git/clean_branches.py`, que solo borra tras comprobar en GitHub que el PR se fusionó. Se ejecuta al iniciar sesión; lanzarlo también (con el subagente `git`) cuando el usuario diga que ha fusionado un PR. No borrar a mano lo que conserve.
+- Todo repositorio nuevo de GitHub se crea con squash como única opción de fusión y borrado automático de las ramas fusionadas: `gh repo edit <propietario>/<repo> --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge`.
 - Pedir permiso antes de cada push o pull request.
 - Los pull requests siguen la plantilla del proyecto o, si no tiene, la común del harness. Al delegar uno, pasar los tests, las comprobaciones manuales, lo no probado y los riesgos.
 - Usar siempre commits semánticos (Conventional Commits): `tipo(ámbito opcional): descripción`, en inglés e imperativo. Ejemplo: `feat(auth): add password reset`.

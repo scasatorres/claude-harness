@@ -112,7 +112,7 @@ class InstallTest(HarnessCase):
         settings = json.loads(self.settings.read_text())
         self.assertEqual(settings["theme"], "dark")
         self.assertEqual(settings["hooks"]["SessionStart"][0], other)
-        self.assertEqual(len(settings["hooks"]["SessionStart"]), 2)
+        self.assertEqual(len(settings["hooks"]["SessionStart"]), 3)
         self.assertEqual(settings["hooks"]["Stop"], [other])
         self.assertTrue(self.claude_md.read_text().startswith("# Mine\n\n" + module.BLOCK_START))
 
