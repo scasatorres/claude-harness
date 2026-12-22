@@ -2,6 +2,17 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.7.1 - 2026-12-22
+
+### Mejoras
+
+- Los ayudantes que programan, prueban y revisan cargan menos texto al empezar, así que gastan menos.
+- Las instrucciones de las pruebas de navegador solo cargan sus ejemplos cuando hacen falta.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.7.0 - 2026-12-22
 
 ### Novedades
