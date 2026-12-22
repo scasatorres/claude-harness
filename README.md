@@ -36,9 +36,9 @@ Para actualizar, usa `update` en lugar de `git pull`: con enlaces, `git pull` ac
 | --- | --- |
 | `guidelines/` | Pautas que Claude carga en cada sesión. |
 | `claude/agents/git.md` | Subagente con Haiku para ramas, commits, push y pull requests. |
-| `claude/agents/pr-reviewer.md` | Subagente con Sonnet que revisa pull requests sin modificar nada. |
-| `claude/hooks/review_guard.py` | Solo deja a ese subagente ejecutar comandos de lectura de una lista cerrada. |
-| `claude/skills/pr-review/` | Skill `/pr-review`, para pedir una revisión a mano. |
+| `claude/agents/pr-reviewer.md` | Subagente con Sonnet que revisa pull requests sin modificar nada, cuando Codex no puede. |
+| `claude/hooks/review_guard.py` | Solo deja a ese subagente ejecutar comandos de lectura de una lista cerrada, sin acceso a tus archivos privados. |
+| `claude/skills/pr-review/` | Skill `/pr-review`, para pedir una revisión a mano, y `codex_review.py`, que la hace con Codex. |
 | `claude/hooks/git_guard.py` | Bloquea en ese subagente las formas habituales de operaciones destructivas. |
 | `claude/hooks/caveman_reminder.sh` | Recuerda activar `caveman` al iniciar cada sesión. |
 | `"model": "opusplan"` en `settings.json` | Usa Opus en modo plan y Sonnet en el resto. |
@@ -67,6 +67,37 @@ Al iniciar sesión se ejecuta solo, en segundo plano, como mucho una vez cada ci
 ## Modelo
 
 El instalador solo añade `opusplan` si no tienes un modelo configurado, y `uninstall` solo lo quita si lo añadió él; si después cambias de modelo y vuelves a instalar, deja de considerarlo suyo. Si falta `model` (por ejemplo, porque lo has borrado), al reinstalar lo añade de nuevo. Para usar otro, cambia `model` en `~/.claude/settings.json` o usa `/model`: el instalador lo respetará y avisará de que la política de modelos de las pautas necesita `opusplan`.
+
+## Revisión de pull requests
+
+Si [Codex CLI](https://github.com/openai/codex) está instalado y con sesión iniciada (`codex login`), revisa él los pull requests, para que no revise el mismo modelo que escribió el código. El harness no lo instala. Si Codex no está, falla o ha agotado su límite, revisa el subagente `pr-reviewer`. `/pr-review --both <número>` usa los dos.
+
+**Privacidad:** al revisar con Codex, parte del código del proyecto, el pull request, el `CLAUDE.md` de la rama base y las pautas sobre código se envían a OpenAI. Por eso se pide permiso una vez por proyecto. La respuesta se guarda en `~/.config/claude-harness/config.json`, según el remoto `origin` sin credenciales:
+
+```bash
+python3 ~/.claude/skills/pr-review/codex_review.py status --repo <ruta>
+python3 ~/.claude/skills/pr-review/codex_review.py consent --repo <ruta> allow   # o deny
+```
+
+Claude es quien ejecuta; Codex es un validador externo que solo devuelve un informe de texto. No edita, no ejecuta código del proyecto, no comenta ni decide la fusión, y Claude comprueba cada hallazgo antes de presentarlo.
+
+Codex recibe solo lo que va en el encargo:
+
+- El diff, los archivos cambiados, los archivos relacionados con ellos y la lista de nombres del árbol.
+- El título, la descripción y el estado de la CI del pull request.
+- El `CLAUDE.md` de la rama base y las secciones de las pautas sobre código (idioma, commits y pull requests, calidad y seguridad).
+
+No recibe el historial, los remotos ni los archivos sensibles (`.env`, claves, certificados, credenciales; se indican por nombre). Si el diff contiene algo con formato de clave o token, no se envía nada. Las contraseñas dentro de URL se ocultan. No tiene herramientas: no puede ejecutar comandos ni leer archivos, así que tampoco su propio archivo de sesión. El proceso `codex` solo recibe una lista cerrada de variables de entorno. No carga tu configuración de Codex; si creas un `AGENTS.md` en la carpeta de Codex, sí se envía. Los filtros de secretos reconocen nombres y formatos conocidos: un secreto escrito de otra forma sí se enviaría.
+
+Las revisiones usan `gpt-5.6-terra` con razonamiento `high` (`REVIEW_MODEL` y `REVIEW_EFFORT` en `codex_review.py`), sea cual sea el modelo que tengas en Codex. Es un modelo antiguo que puede dejar de estar disponible. Para cambiarlos sin tocar el código ni tu configuración de Codex, añade a `config.json`:
+
+```json
+{"codex_review": {"model": "gpt-6-luna", "effort": "medium"}}
+```
+
+Junta esas claves con las que ya haya en `codex_review`. Si el modelo se rechaza, la revisión falla indicando el motivo y revisa `pr-reviewer`.
+
+El subagente `pr-reviewer` no puede leer las carpetas y archivos ocultos de tu carpeta personal (`~/.ssh`, `~/.aws`, `~/.config`, `~/.codex`, `~/.claude`…), `~/Library` ni los `.env` (sí los de ejemplo). Solo se exceptúan los resultados largos de la sesión en curso, que Claude Code guarda en `~/.claude`. No es un aislamiento completo: puede leer otros archivos, incluidos secretos guardados en carpetas normales, y lo que Git ya tenga registrado; `git` y `gh` usan tus credenciales.
 
 ## Vault de Obsidian (opcional)
 
