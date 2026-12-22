@@ -154,5 +154,126 @@ class ReviewGuardTest(unittest.TestCase):
                         self.assertEqual(run_process(stdin, guard), code)
 
 
+PRIVATE_BLOCKED = [
+    # plain, relative and disguised paths
+    "cat {home}/.ssh/id", "cat ~/.ssh/id", "cat '~/.ssh/id'", "cat ../.ssh/id", "cat ./../../home/.ssh/id",
+    "cat .github/../../.ssh/id", "head ~/.netrc", "tail -n 1 ~/.aws/credentials", "wc -c ~/.config/tool/token",
+    "cut -c1- ~/.codex/auth", "cat ~/.claude/settings.json", "cat ~/.claude/CLAUDE.md", "cat ~/Library/secret",
+    "cat ~/.SSH/id", "cat ~/library/secret", "cat -- ~/.ssh/id", "ls ~/.ssh", "ls -la ~/.aws", "cat .. /dev/null ~/.netrc",
+    # expansions
+    "cat ~+/.env", "cat ~root/.profile", "cat =cat", "cat ~/.s*/id", "cat ~/.ss?/id", "cat ~/[.]ssh/id",
+    "cat ~/*/id", "cat ../.*/id", "cat ~/**/id", "echo ~/.ssh/*", "ls ~/.aws/*", "cat ~/.ssh/i*", "cat .en*",
+    # cd first
+    "cd ~/.ssh && cat id", "cd ~ && cat .ssh/id", "cd && cat .netrc", "cd ..; cat .ssh/id", "cd -P .. && cat .netrc",
+    "cd .. | cat .netrc", "cd /nope || cat .env", "cd -", "cd a b", "cd ~/.aws",
+    # links
+    "cat link-to-key", "cat link-dir/id", "cat link-env", "ls link-dir", "cat link-dir/../.netrc",
+    # .env files, also inside the repository
+    "cat .env", "cat config/prod.env", "cat .ENV", "head .env.local", "grep KEY .env", "cat *env",
+    # grep, ls and wc features that reach other files
+    "grep -r KEY .", "grep -R KEY ~", "grep -nr KEY .", "grep --recur KEY .", "grep -d recurse KEY .",
+    "grep --directories=recurse KEY .", "grep KEY . -r", "grep -e KEY ~/.netrc", "grep -f ~/.netrc a.py",
+    "grep -f~/.netrc a.py", "grep --file=~/.netrc a.py", "grep --file ~/.netrc a.py", "grep . a.py ~/.netrc",
+    "grep --exclude-from ~/.netrc x a.py", "grep -f -e ~/.netrc", "grep -- -e ~/.netrc",
+    "grep -ie KEY ~/.netrc", "grep --regexp KEY ~/.netrc", "ls -R ~", "ls -laR .", "ls --recursive", "wc --files0-from=a.py",
+    "wc --files0=a.py",
+    # jq
+    "jq -n env", "jq -n '$ ENV'", "jq -n 'include#c\\n\"x\"; 1'", "jq -n 'env.TOKEN'", "jq -n '$ENV'", "jq -n '\"\\(env)\"'", "jq -n '1|env'", "jq -n '{{env}}'",
+    "jq -n 'include \"x\"; 1'", "jq -n 'import \"x\" as y; 1'", "jq -f a.py", "jq -nf a.py",
+    "jq --rawfile k ~/.netrc -n '$k'", "jq --slurpfile k ~/.netrc -n '$k'", "jq -L ~/.ssh -n 1",
+    "jq . ~/.netrc", "jq --arg a b . ~/.netrc", "gh pr view 3 --json title -q env", "gh pr view 3 --json title -qenv",
+    "gh api repos/o/r --jq env.GH_TOKEN", "gh api repos/o/r --jq='$ENV'", "gh run view 1 --json jobs --jq env",
+    # git reading files directly
+    "git diff --no-index /dev/null ~/.netrc", "git diff --no-ind /dev/null a.py", "git diff /dev/null ~/.netrc",
+    "git diff /dev/null ../.netrc", "git diff /dev/null .env", "git diff /dev/null link-to-key",
+    "git -C ~/.ssh diff /dev/null id", "git -C ~ diff /dev/null .netrc", "git -C .. diff /dev/null .netrc",
+    "git -C ~/.config/tool log", "git grep --no-index KEY ~", "git grep --untracked KEY", "git grep -f ~/.netrc",
+    "git grep -f~/.netrc", "git blame --contents ~/.netrc a.py", "git blame --contents=~/.netrc a.py",
+    "git blame -S ~/.netrc a.py", "git blame --ignore-revs-file ~/.netrc a.py",
+    "git log --pathspec-from-file=~/.netrc",
+    # other routes to the environment
+    "cat /proc/self/environ",
+]
+
+PRIVATE_ALLOWED = [
+    "cat a.py", "cat {repo}/a.py", "cat .github/workflows/ci.yml", "ls .github", "ls -la", "ls ~", "ls -a ~",
+    "cat .env.example", "cat config/app.env.sample", "cat ~/plain.txt", "cd ~/repo && cat a.py",
+    "cat .github/*/*.yml", "cat *.py", "cd config && cat ../a.py", "grep '\\.env' a.py", "grep -n '~/.ssh' a.py",
+    "grep -c -e .env a.py", "grep --regexp .env a.py", "jq .env a.py", "jq -r '.a.env, .\"env\"' a.py", "git show HEAD:a.py",
+    "git diff main -- a.py .github", "git -C ~/repo log --oneline", "git grep -n 'process.env' HEAD",
+    "cat /etc/hosts 2>/dev/null", "git diff /dev/null a.py", "echo ~/.ssh",
+]
+
+
+class PrivateFilesTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name).resolve() / "home"
+        self.repo = self.home / "repo"
+        for name in (".ssh/id", ".netrc", ".aws/credentials", ".config/tool/token", ".codex/auth",
+                     ".claude/settings.json", ".claude/CLAUDE.md", "Library/secret", "plain.txt",
+                     ".claude/projects/p/session/tool-results/out.txt", ".claude/projects/p/session.jsonl",
+                     ".claude/projects/p/other/tool-results/out.txt",
+                     "repo/.git/HEAD", "repo/a.py", "repo/.env", "repo/.env.local", "repo/.env.example",
+                     "repo/config/prod.env", "repo/config/app.env.sample", "repo/.github/workflows/ci.yml",
+                     ".dotfiles/.git/HEAD", ".dotfiles/a.py", ".dotfiles/.env"):
+            self.write(name)
+        (self.repo / "link-to-key").symlink_to(self.home / ".ssh" / "id")
+        (self.repo / "link-dir").symlink_to(self.home / ".ssh")
+        (self.repo / "link-env").symlink_to(".env")
+        patcher = mock.patch.dict("os.environ", {"HOME": str(self.home)})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write(self, name):
+        path = self.home / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+
+    def call(self, tool, value, cwd=None):
+        key = "file_path" if tool == "Read" else "command"
+        value = value.format(home=self.home, repo=self.repo)
+        return run(json.dumps({"tool_name": tool, "tool_input": {key: value}, "cwd": str(cwd or self.repo),
+                               "transcript_path": str(self.home / ".claude/projects/p/session.jsonl")}))
+
+    def test_private_files_are_blocked(self):
+        for command in PRIVATE_BLOCKED:
+            with self.subTest(command=command):
+                self.assertEqual(self.call("Bash", command), 2)
+
+    def test_repository_and_ordinary_files_are_allowed(self):
+        for command in PRIVATE_ALLOWED:
+            with self.subTest(command=command):
+                self.assertEqual(self.call("Bash", command), 0)
+
+    def test_read_tool(self):
+        for path in ("{home}/.ssh/id", "~/.netrc", "{repo}/.env", "{repo}/link-to-key", "{repo}/link-dir/id",
+                     "{repo}/../.aws/credentials", "{home}/Library/secret", ".env",
+                     "{home}/.claude/projects/p/session.jsonl",
+                     "{home}/.claude/projects/p/other/tool-results/out.txt",
+                     "{home}/.claude/projects/p/session/tool-results/../../session.jsonl"):
+            with self.subTest(path=path):
+                self.assertEqual(self.call("Read", path), 2)
+        for path in ("{repo}/a.py", "{repo}/.github/workflows/ci.yml", "{repo}/.env.example",
+                     "{home}/.claude/projects/p/session/tool-results/out.txt"):
+            with self.subTest(path=path):
+                self.assertEqual(self.call("Read", path), 0)
+
+    def test_a_repository_in_a_hidden_home_folder_stays_readable(self):
+        dotfiles = self.home / ".dotfiles"
+        self.assertEqual(self.call("Bash", "cat a.py", dotfiles), 0)
+        for command in ("cat .env", "cat ~/.netrc", "cat ../.ssh/id"):
+            with self.subTest(command=command):
+                self.assertEqual(self.call("Bash", command, dotfiles), 2)
+        self.write(".claude/.git/HEAD")
+        self.assertEqual(self.call("Bash", "cat settings.json", self.home / ".claude"), 2)
+
+    def test_unknown_tools_and_missing_paths_are_blocked(self):
+        for tool in ("Write", "Grep"):
+            self.assertEqual(self.call(tool, "{repo}/a.py"), 2)
+        self.assertEqual(self.call("Read", ""), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

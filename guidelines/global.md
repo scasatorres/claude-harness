@@ -45,37 +45,45 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Añadir la línea `AUTHORIZED: push` o `AUTHORIZED: pr` solo si el usuario ha autorizado esa operación concreta. Un permiso no vale para las siguientes.
 - Si se detiene por un conflicto, un error o una duda, se resuelve con Sonnet. Opus, solo si Sonnet no puede.
 - El detalle de las reglas está en `~/.claude/agents/git.md`. El usuario puede lanzarlo con `/git`.
-- Una rama por tarea, creada desde `main` actualizado: `feat/password-reset`. Sin commits directos a `main`, salvo en el primer commit de un repositorio.
-- Los pull requests los fusiona siempre el usuario, con "squash and merge".
+- Los pull requests los fusiona siempre el usuario.
 - Crear ramas y commits locales sin pedir permiso.
 - Pedir permiso antes de cada push o pull request.
 - Los pull requests siguen la plantilla del proyecto o, si no tiene, la común del harness. Al delegar uno, pasar los tests, las comprobaciones manuales, lo no probado y los riesgos.
+- El hook `~/.config/git/hooks/commit-msg` rechaza los mensajes incorrectos. Se instala solo al crear o clonar repositorios; en uno ya existente, ejecutar `git init` dentro. No saltárselo con `--no-verify`.
+
+## 6. Commits y pull requests
+
+- Una rama por tarea, creada desde `main` actualizado: `feat/password-reset`. Sin commits directos a `main`, salvo en el primer commit de un repositorio.
+- Los pull requests se fusionan con "squash and merge".
 - Usar siempre commits semánticos (Conventional Commits): `tipo(ámbito opcional): descripción`, en inglés e imperativo. Ejemplo: `feat(auth): add password reset`.
 - Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `style`, `build`, `ci`, `chore` y `revert`. Marcar los cambios incompatibles con `!` o con `BREAKING CHANGE:` en el pie.
 - Hacer un commit por cambio lógico, sin mezclar tipos.
-- El hook `~/.config/git/hooks/commit-msg` rechaza los mensajes incorrectos. Se instala solo al crear o clonar repositorios; en uno ya existente, ejecutar `git init` dentro. No saltárselo con `--no-verify`.
 
-## 6. Revisar pull requests
+## 7. Revisar pull requests
 
-- Lanzar el subagente `pr-reviewer` (siempre Sonnet, nunca Opus) después de abrir un pull request y cuando el usuario lo pida con `/pr-review`.
-- Pasarle solo el pull request, sin justificar el código.
+- Revisar después de abrir un pull request y cuando el usuario lo pida con `/pr-review`. Revisa Codex; el subagente `pr-reviewer` (Sonnet) solo si Codex no puede. Nunca Opus.
+- Ejecutar en segundo plano: `python3 ~/.claude/skills/pr-review/codex_review.py review --repo <ruta> --pr <n>`. En la segunda ronda, añadir `--previous <SHA> --findings <archivo>`.
+- Salida 0: revisión hecha. 4: preguntar si se permite enviar el código de ese proyecto a OpenAI, guardar la respuesta con `codex_review.py consent --repo <ruta> allow|deny` y repetir. Cualquier otra: lanzar `pr-reviewer`.
+- Decir siempre quién ha revisado y, si no ha sido Codex, por qué.
+- Pasar al revisor solo el pull request y, en la segunda ronda, los hallazgos anteriores, sin justificar el código.
 - Tras corregir, repetir la revisión sobre lo que ha cambiado, como mucho dos rondas automáticas.
 - Mostrar el resultado en la conversación. Comentar en GitHub solo con permiso.
+- Claude ejecuta; Codex solo valida: devuelve un informe de texto. No edita, no ejecuta código, no comenta ni decide la fusión.
 - El revisor no edita, no aprueba ni fusiona.
 - Verificar cada hallazgo antes de corregirlo, y explicar al usuario los que se descarten.
 
-## 7. Calidad
+## 8. Calidad
 
 - Una tarea está terminada cuando pasan los tests y se ha comprobado que el cambio funciona.
 - Escribir tests para la lógica importante, sin exigir un porcentaje de cobertura.
 
-## 8. Pedir permiso antes de
+## 9. Pedir permiso antes de
 
 - Contratar servicios de pago.
 - Desplegar.
 - Añadir una dependencia importante. Las librerías pequeñas y habituales no lo necesitan.
 
-## 9. Elegir el modelo
+## 10. Elegir el modelo
 
 Usar siempre el modelo más sencillo que pueda hacer bien la tarea:
 
@@ -91,7 +99,10 @@ Normas:
 - Indicar siempre `model` al lanzar un subagente que no lo tenga definido: sin él, puede heredar Opus.
 - Comprobar el resultado de un subagente antes de darlo por bueno.
 
-## 10. Seguridad y mantenimiento
+## 11. Seguridad
 
 - No guardar nunca contraseñas, claves ni datos personales en notas o repositorios. Indicar solo dónde está cada secreto.
+
+## 12. Mantenimiento
+
 - Pedir permiso antes de cambiar estas pautas. Los cambios se hacen en el repositorio de `claude-harness`, cuya ruta está en `~/.claude/CLAUDE.md`. Si solo cambian archivos de `guidelines/`, se permite el commit directo a `main`; el push requiere permiso.
