@@ -1,7 +1,7 @@
 ---
 name: git
 description: Delegate a Git operation to the git subagent.
-argument-hint: "[branch | commit | pull | push | pr] [details]"
+argument-hint: "[branch | commit | pull | push | pr | cleanup] [details]"
 disable-model-invocation: true
 ---
 

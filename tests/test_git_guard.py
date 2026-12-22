@@ -21,6 +21,7 @@ BLOCKED = [
 ALLOWED = [
     "git status -sb", "git push -u origin feat/x", "git push", "git fetch origin && git pull --ff-only",
     "git switch --no-track -c feat/x origin/main", "git branch -d foo", "git clean -n",
+    'python3 -I "$HOME/.claude/skills/git/clean_branches.py" --repo /tmp/x --dry-run',
     'git stash push -m "wip"', "git stash list", 'git add src/a.py "b c.txt"', "git add .gitignore",
     'git commit -m "fix: avoid git push --force and git reset --hard" -m "Body; with (parens) & more"',
     'git commit -m "feat: add -A flag\n\nline two"', "git commit -mfoo-nota", "git reset HEAD a.py",
