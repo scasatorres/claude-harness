@@ -18,7 +18,7 @@ Normas comunes a todos los proyectos de software. Forman parte de `claude-harnes
 
 ## 2. Pelotear ideas y proyectos antes de construir
 
-- Invocar la skill `grilling` antes de empezar un proyecto nuevo, una funcionalidad nueva o una decisión de arquitectura.
+- Entrar en modo plan e invocar la skill `grilling` antes de empezar un proyecto nuevo, una funcionalidad nueva o una decisión de arquitectura.
 - Los arreglos pequeños se hacen directamente, sin entrevista.
 - No construir hasta que el usuario confirme que el plan está claro.
 - El usuario también puede lanzarla con `/grill-me`, que llama a `grilling`.
@@ -43,7 +43,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Delegar en el subagente `git` (Haiku) todo lo que cambie algo: ramas, commits, pull, push y pull requests. Hacerlo sin que el usuario lo pida. Las consultas (`status`, `diff`, `log`) se hacen directamente.
 - Pasarle la ruta del repositorio, la operación, qué cambió y por qué, los archivos exactos y el resultado de los tests. No ve la conversación. Pasar los tests antes de delegar.
 - Añadir la línea `AUTHORIZED: push` o `AUTHORIZED: pr` solo si el usuario ha autorizado esa operación concreta. Un permiso no vale para las siguientes.
-- Si se detiene por un conflicto, un error o una duda, lo resuelve el modelo principal.
+- Si se detiene por un conflicto, un error o una duda, se resuelve con Sonnet. Opus, solo si Sonnet no puede.
 - El detalle de las reglas está en `~/.claude/agents/git.md`. El usuario puede lanzarlo con `/git`.
 - Una rama por tarea, creada desde `main` actualizado: `feat/password-reset`. Sin commits directos a `main`, salvo en el primer commit de un repositorio.
 - Los pull requests los fusiona siempre el usuario, con "squash and merge".
@@ -65,11 +65,21 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Desplegar.
 - Añadir una dependencia importante. Las librerías pequeñas y habituales no lo necesitan.
 
-## 8. Usar Haiku para tareas mecánicas
+## 8. Elegir el modelo
 
-- Delegar en un subagente con `model: haiku` las tareas que cumplan las tres condiciones: no requieren criterio, el resultado es fácil de comprobar y son lo bastante largas para compensar el arranque. Ejemplos: renombrados masivos, formateo o recopilar datos.
-- Diseño, depuración y revisión se quedan en el modelo principal.
-- Comprobar el resultado antes de darlo por bueno.
+Usar siempre el modelo más sencillo que pueda hacer bien la tarea:
+
+- **Haiku:** ejecución mecánica, sin criterio y fácil de comprobar, si es lo bastante larga para compensar el arranque de un subagente. Ejemplos: operaciones de Git, renombrados masivos, formateo o recopilar datos.
+- **Sonnet:** todo lo demás: programar, escribir tests, depurar, revisar y documentar. Es el modelo por defecto.
+- **Opus:** solo para elaborar planes: entrevistas con `grilling`, arquitectura y diseño.
+
+Normas:
+
+- Si Haiku no puede con una tarea, valorar siempre Sonnet. Pasar a Opus solo si Sonnet ha fallado o está claro que no puede, explicando el motivo al usuario. Al resolverlo, volver a Sonnet.
+- La sesión usa `opusplan`: Opus en modo plan y Sonnet en el resto. Entrar en modo plan para planificar y salir antes de ejecutar.
+- Si la sesión principal está en Opus fuera del modo plan, delegar la ejecución en un subagente con `model: sonnet`, salvo respuestas y consultas breves.
+- Indicar siempre `model` al lanzar un subagente que no lo tenga definido: sin él, puede heredar Opus.
+- Comprobar el resultado de un subagente antes de darlo por bueno.
 
 ## 9. Seguridad y mantenimiento
 
