@@ -2,6 +2,12 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.7.2 - 2026-12-22
+
+### Mejoras
+
+- Claude solo ejecuta las pruebas que un cambio puede romper, y ninguna si solo cambia texto que nada lee.
+
 ## 1.7.1 - 2026-12-22
 
 ### Mejoras

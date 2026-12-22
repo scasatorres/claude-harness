@@ -87,6 +87,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 
 - Una tarea está terminada cuando pasan los tests y se ha comprobado que el cambio funciona.
 - Escribir tests para la lógica importante, sin exigir un porcentaje de cobertura.
+- Ejecutar solo los tests que el cambio puede romper. Si no cambia nada que un test o el programa lea, no ejecutar tests. La batería completa, cuando cambie código.
 
 ## 10. Pedir permiso antes de
 
