@@ -14,6 +14,7 @@ BLOCK_START = "<!-- claude-harness:start -->"
 BLOCK_END = "<!-- claude-harness:end -->"
 HOOK_COMMAND = 'sh "$HOME/.claude/hooks/caveman_reminder.sh"'
 TEMPLATE_DIR = "~/.config/git/template"
+MODEL = "opusplan"  # Opus in plan mode, Sonnet otherwise.
 VAULT_NOTES = {"Pautas globales.md": "global.md", "Pautas del vault.md": "vault.md"}
 VAULT_FOLDERS = ("Proyectos", "Aprendizajes", "Plantillas")
 
@@ -369,11 +370,7 @@ class Harness:
         for path, source in links.items():
             self.link(path, source)
 
-        if not self.has_hook(settings):
-            clean.setdefault("hooks", {}).setdefault("SessionStart", []).append(
-                {"hooks": [{"type": "command", "command": HOOK_COMMAND, "timeout": 5}]})
-            self.do(f"Añadir el hook de inicio a {self.settings_file}", lambda: (
-                self.back_up_copy(self.settings_file), self.write_json(self.settings_file, clean)))
+        self.install_settings(settings, clean)
 
         if old_block != self.block():
             if old_block is None and before.strip():
@@ -392,6 +389,37 @@ class Harness:
         if self.git("config", "--global", "--get", "core.hooksPath", check=False):
             self.warnings.append("core.hooksPath está configurado: Git ignorará el hook commit-msg.")
         self.finish("Instalado. Abre una sesión nueva de Claude Code." if self.changes else "Todo estaba al día.")
+
+    def install_settings(self, settings, clean):
+        """Add the hook and the default model with a single write and backup."""
+        added = []
+        if not self.has_hook(settings):
+            clean.setdefault("hooks", {}).setdefault("SessionStart", []).append(
+                {"hooks": [{"type": "command", "command": HOOK_COMMAND, "timeout": 5}]})
+            added.append("el hook de inicio")
+        else:
+            clean = settings
+        set_model = "model" not in settings
+        if set_model:
+            clean["model"] = MODEL
+            added.append(f"el modelo {MODEL}")
+        elif settings["model"] != MODEL:
+            self.warnings.append(f"El modelo configurado es {settings['model']} y no se ha cambiado. "
+                                 f"La política de modelos necesita {MODEL}.")
+            # The model is the user's choice now, so uninstall must not remove it later.
+            if not self.dry_run and self.state.pop("model_set", None):
+                self.write_json(self.state_file, self.state)
+
+        def write():
+            # Recorded before writing: an interruption must not lose track of our change.
+            if set_model:
+                self.state["model_set"] = True
+                self.write_json(self.state_file, self.state)
+            self.back_up_copy(self.settings_file)
+            self.write_json(self.settings_file, clean)
+
+        if added:
+            self.do(f"Añadir {' y '.join(added)} a {self.settings_file}", write)
 
     def is_our_template(self, value):
         return value in (TEMPLATE_DIR, str(self.home / TEMPLATE_DIR[2:]))
@@ -416,7 +444,13 @@ class Harness:
         for path, source in self.links().items():
             report(path.is_symlink() and os.readlink(path) == str(source) and path.exists(), str(path))
         self.config["vault"] = vault
-        report(self.has_hook(self.read_json(self.settings_file, {})), "Hook de inicio en settings.json")
+        settings = self.read_json(self.settings_file, {})
+        report(self.has_hook(settings), "Hook de inicio en settings.json")
+        model = settings.get("model", MODEL)
+        if model != MODEL:
+            self.out(f"aviso  Modelo {model}, elegido por ti: la política de modelos necesita {MODEL}")
+        else:
+            report("model" in settings, f"Modelo {MODEL} en settings.json")
         report(self.split_claude_md()[1] == self.block(), str(self.claude_md))
         template = self.git("config", "--global", "--get", "init.templateDir", check=False)
         report(bool(template) and self.is_our_template(template), "init.templateDir")
@@ -435,8 +469,16 @@ class Harness:
             raise HarnessError("Desinstalación cancelada.")
         for path in [Path(p) for p in self.state["links"]]:
             self.unlink(path)
-        if self.has_hook(settings):
-            self.do("Quitar el hook de inicio", lambda: self.write_json(self.settings_file, clean))
+        removed = ["el hook de inicio"] if self.has_hook(settings) else []
+        if not removed:
+            clean = settings
+        if self.state.get("model_set") and settings.get("model") == MODEL:
+            clean = {k: v for k, v in clean.items() if k != "model"}
+            removed.append(f"el modelo {MODEL}")
+        if removed:
+            self.do(f"Quitar {' y '.join(removed)}", lambda: self.write_json(self.settings_file, clean))
+        if not self.dry_run and self.state.pop("model_set", None):
+            self.write_json(self.state_file, self.state)
         if block:
             text = before.rstrip("\n") + ("\n" if before.strip() else "") + after.lstrip("\n")
             self.do("Quitar el bloque de CLAUDE.md", lambda: (

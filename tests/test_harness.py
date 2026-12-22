@@ -210,6 +210,92 @@ class InstallTest(HarnessCase):
         self.assertEqual(run("update", "--yes").returncode, 2)
 
 
+class ModelTest(HarnessCase):
+    def read_settings(self):
+        return json.loads(self.settings.read_text())
+
+    def write_settings(self, value):
+        self.claude.mkdir(exist_ok=True)
+        self.settings.write_text(json.dumps(value))
+
+    def state(self):
+        return json.loads((self.home / ".config" / "claude-harness" / "state.json").read_text())
+
+    def test_fresh_install_sets_the_model_once(self):
+        self.install()
+        self.assertEqual(self.read_settings()["model"], "opusplan")
+        self.assertIs(self.state()["model_set"], True)
+        before = snapshot(self.home)
+        self.install(())
+        self.assertEqual(snapshot(self.home), before)
+        self.assertEqual(self.output[-1], "Todo estaba al día.")
+
+    def test_hook_and_model_share_one_write_and_backup(self):
+        self.write_settings({"theme": "dark"})
+        self.install()
+        lines = [line for line in self.output if str(self.settings) in line]
+        self.assertEqual(len(lines), 1, lines)
+        backups = list((self.home / ".config" / "claude-harness" / "backups").rglob("settings.json"))
+        self.assertEqual([json.loads(p.read_text()) for p in backups], [{"theme": "dark"}])
+
+    def test_existing_model_is_kept_with_a_warning(self):
+        self.write_settings({"model": "sonnet"})
+        self.install()
+        self.assertEqual(self.read_settings()["model"], "sonnet")
+        self.assertNotIn("model_set", self.state())
+        self.assertTrue(any(line.startswith("Aviso:") and "opusplan" in line for line in self.output))
+        self.assertEqual(self.harness().status(), 0)
+        self.assertTrue(any(line.startswith("aviso") and "sonnet" in line for line in self.output))
+        self.harness(("y",)).uninstall()
+        self.assertEqual(self.read_settings(), {"model": "sonnet"})
+
+    def test_missing_model_is_a_problem_and_is_repaired(self):
+        self.install()
+        settings = self.read_settings()
+        del settings["model"]
+        self.write_settings(settings)
+        self.assertEqual(self.harness().status(), 1)
+        self.install(())
+        self.assertEqual(self.harness().status(), 0)
+
+    def test_uninstall_removes_only_our_model(self):
+        self.install()
+        self.harness(("y",)).uninstall()
+        self.assertNotIn("model", self.read_settings())
+        self.assertNotIn("model_set", self.state())
+
+    def test_uninstall_keeps_a_model_the_user_had_or_changed(self):
+        self.write_settings({"model": "opusplan"})
+        self.install()
+        self.assertNotIn("model_set", self.state())
+        self.harness(("y",)).uninstall()
+        self.assertEqual(self.read_settings(), {"model": "opusplan"})
+        self.write_settings({})
+        self.install()
+        self.write_settings({**self.read_settings(), "model": "haiku"})
+        self.harness(("y",)).uninstall()
+        self.assertEqual(self.read_settings(), {"model": "haiku"})
+        self.assertNotIn("model_set", self.state())
+
+    def test_a_model_chosen_again_after_switching_is_the_users(self):
+        self.install()
+        self.write_settings({**self.read_settings(), "model": "sonnet"})
+        self.install(())
+        self.write_settings({**self.read_settings(), "model": "opusplan"})
+        self.harness(("y",)).uninstall()
+        self.assertEqual(self.read_settings().get("model"), "opusplan")
+
+    def test_dry_run_keeps_settings_and_record(self):
+        self.write_settings({"theme": "dark"})
+        before = snapshot(self.home)
+        self.install((), dry_run=True)
+        self.assertEqual(snapshot(self.home), before)
+        self.install()
+        before = snapshot(self.home)
+        self.harness(dry_run=True).uninstall()
+        self.assertEqual(snapshot(self.home), before)
+
+
 class CommitHookTest(HarnessCase):
     def test_new_repositories_reject_bad_messages(self):
         self.install()
