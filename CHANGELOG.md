@@ -6,7 +6,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 
 ### Novedades
 
-- Claude sabe también proponer mejoras tras una sesión difícil, preparar el traspaso del trabajo a otra herramienta, carpeta o persona, y enseñarte un tema en varias sesiones.
+- Claude sabe también proponer mejoras tras una sesión difícil, preparar el traspaso del trabajo a otra herramienta, proyecto o persona, y enseñarte un tema en varias sesiones.
 
 ### Mejoras
 
