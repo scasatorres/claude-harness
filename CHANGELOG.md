@@ -2,6 +2,12 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.11.0 - 2026-12-23
+
+### Novedades
+
+- Si usas un vault, Claude guarda en cada sesión un informe con los agentes usados, su modelo, los tokens y porcentaje de cada uno y propuestas de mejora. Están en `Proyectos/claude-harness/Informes/`, ordenados por día y sesión.
+
 ## 1.10.0 - 2026-12-23
 
 ### Novedades
