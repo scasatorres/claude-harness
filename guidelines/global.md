@@ -26,8 +26,10 @@ Normas comunes a todos los proyectos de software. Forman parte de `claude-harnes
 Al arrancar un proyecto, seguir este orden:
 
 1. Entrevista con `grilling`, que incluye elegir las tecnologías. No hay tecnologías por defecto; si dos o tres proyectos coinciden, proponer una pauta.
-2. Repositorio en `~/git/<nombre>`, con un `CLAUDE.md` breve.
+2. Repositorio en `~/git/<nombre>`, con un `CLAUDE.md` breve y un `CHANGELOG.md`.
 3. Primera versión mínima que funcione.
+
+Todo proyecto tiene `CHANGELOG.md` desde el principio; si a uno existente le falta, crearlo con la primera tarea. Cada cambio que note quien lo usa añade su entrada, en el mismo pull request y en el idioma del proyecto.
 
 Si hay un vault configurado, seguir además las «Pautas del vault».
 

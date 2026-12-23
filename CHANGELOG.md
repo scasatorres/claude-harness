@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.16.0 - 2026-12-23
+
+### Novedades
+
+- Claude lleva un changelog en todos tus proyectos: lo crea al arrancarlos y anota en él cada cambio que notes.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.15.0 - 2026-12-23
 
 ### Novedades
