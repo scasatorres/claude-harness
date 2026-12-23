@@ -22,6 +22,7 @@ Se cargan solo si hay un vault de Obsidian configurado. Su ruta está en el bloq
 | `Proyectos/<nombre>/Investigación/` | Resultados de `research`. |
 | `Proyectos/claude-harness/Manual.md` | Cómo funciona el harness y cómo pedir las cosas en lenguaje normal. Al cambiar su funcionamiento. |
 | `Proyectos/claude-harness/Roadmap.md` | Incrementos, mejoras propuestas y su estado. |
+| `Proyectos/claude-harness/Seguimiento del router.md` | Si en la sesión se ha usado el router, en cualquier proyecto: lo observado de sus puntos. |
 | `Aprendizajes/Enrutado.md` | Al terminar una tarea o corregir el usuario la ruta. Ver «Aprendizajes de enrutado». |
 | `Proyectos/claude-harness/Informes/<AAAA-MM-DD>/<HHMM>-<proyecto>.md` | En cada sesión, en cualquier proyecto. Ver «Informe de sesión». |
 | `Aprendizajes/<tema>.md` | Solo si sirve para otro proyecto y ha costado descubrirlo. Ampliar la nota existente antes de crear otra. |

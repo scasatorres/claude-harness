@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.14.0 - 2026-12-23
+
+### Mejoras
+
+- Con un vault, Claude anota cómo se comporta la elección de ruta en tus proyectos, para poder mejorarla.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.13.1 - 2026-12-23
 
 ### Correcciones
