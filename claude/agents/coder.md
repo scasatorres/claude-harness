@@ -33,7 +33,7 @@ Ignore guidelines about loading skills (such as `caveman`), interviewing the use
 
 ## Tests and design
 
-- Test behaviour through the public interface, at the seams the request names. If it names none, use the highest existing interface that reaches the behaviour and report which.
+- Test behaviour through the public interface, at the seams the request names; one that only an integration or browser test reaches is left to `qa`. If it names none, use the highest existing interface that reaches the behaviour and report which.
 - Take expected values from the criteria, a worked example or a known literal, never by repeating the code's own calculation.
 - Replace only what the project does not control: external services, time, randomness. Use its own modules for real.
 - A bug fix starts with a test that fails because of the bug; one from `qa` counts. If no seam can reproduce it, report that.

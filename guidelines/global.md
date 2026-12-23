@@ -51,7 +51,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Las ramas fusionadas y sus worktrees se limpian automáticamente, sin pedir permiso, con `~/.claude/skills/git/clean_branches.py`, que solo borra tras comprobar en GitHub que el PR se fusionó. Se ejecuta al iniciar sesión; lanzarlo también (con el subagente `git`) cuando el usuario diga que ha fusionado un PR. No borrar a mano lo que conserve.
 - Todo repositorio nuevo de GitHub se crea con squash como única opción de fusión y borrado automático de las ramas fusionadas: `gh repo edit <propietario>/<repo> --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge`.
 - Pedir permiso antes de cada push o pull request (en `main` o `master` lo pide el diálogo). Excepción: el push de correcciones de revisión (sección 8).
-- Los pull requests siguen la plantilla del proyecto o, si no tiene, la común del harness. Al delegar uno, pasar los criterios de aceptación, los tests, las comprobaciones manuales, lo no probado y los riesgos.
+- Los pull requests siguen la plantilla del proyecto o, si no tiene, la común del harness. Al delegar uno, pasar los criterios de aceptación del corte que entrega, los tests, las comprobaciones manuales, lo no probado y los riesgos.
 - El hook `~/.config/git/hooks/commit-msg` rechaza los mensajes incorrectos. Se instala solo al crear o clonar repositorios; en uno ya existente, ejecutar `git init` dentro. No saltárselo con `--no-verify`.
 
 ## 6. Commits y pull requests
@@ -65,7 +65,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 ## 7. Programar y probar
 
 - En funcionalidades y cambios de varios archivos: delegar en el subagente `coder` (código y sus tests unitarios) y después en `qa` (tests de integración, funcionales, de navegador y de regresión). Los arreglos pequeños se hacen en la sesión principal.
-- Orden: plan con criterios de aceptación, `coder`, `qa`, `git`, pull request y revisión. Ambos reciben los criterios.
+- Orden: plan con criterios de aceptación, `coder`, `qa`, `git`, pull request y revisión. Ambos reciben solo los criterios del corte actual.
 - Los tests que no pasan por errores de la aplicación vuelven a `coder`. Como mucho dos ciclos `coder`-`qa`; después, parar y consultar al usuario.
 - De las diferencias con la maqueta, las graves (rompen el diseño o el uso) vuelven a `coder` sin preguntar, dentro de esos dos ciclos; las menores se listan para que decida el usuario.
 - En proyectos web, los tests de navegador usan Playwright, viven en el proyecto y corren también en GitHub Actions. Instalarlo requiere permiso en cada proyecto.
@@ -131,4 +131,4 @@ Normas:
 
 ## 14. Producto y diseño
 
-- La cadena de ideas, diseño, programación y pruebas está en la skill `router`, con las skills `pm` y `design`. Solo se detiene para las aprobaciones (idea, plan, maqueta, push o pull request) y ante los permisos y límites de estas pautas.
+- La cadena de ideas, diseño, programación y pruebas está en la skill `router`, con las skills `pm` y `design`. Solo se detiene para las aprobaciones (idea, plan, maqueta, push o pull request), la espera a que se fusione un corte y ante los permisos y límites de estas pautas.
