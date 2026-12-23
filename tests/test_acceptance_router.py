@@ -175,6 +175,7 @@ class InstalledCommands(HarnessCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertRegex(result.stdout, r"invoca la skill caveman")
         self.assertRegex(result.stdout, r"invoca la skill router")
+        self.assertIn("documentación externa no lo es", result.stdout)
 
 
 # Criteria 4 and 5
@@ -189,6 +190,10 @@ class Texts(unittest.TestCase):
                 ("route table", r"(?m)^\| Situation \| Route \|$"),
                 ("announcement", r"(?i)announce\*\* it in one line"),
                 ("ask-matt before asking", r"(?i)new situation[^\n]*read `ask-matt`[^\n]*still in doubt, ask"),
+                ("vague symptom asks first", r"Ask what they see and what they expected\. Do not diagnose or edit first"),
+                ("one research agent", r"one background agent with `model: sonnet`, told not to start another"),
+                ("announcement comes first", r"in one line before any other skill or tool of the route"),
+                ("research threshold", r"Not what one short read answers"),
                 ("learning on correction", r"(?i)record the learning\*\*.*corrects the route"),
                 ("without vault", r"~/\.config/claude-harness/Enrutado\.md`? without a vault"),
                 ("approval", r"Never change the harness without their approval"),

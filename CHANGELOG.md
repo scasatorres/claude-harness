@@ -14,7 +14,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 
 ### Correcciones
 
-- Al pedir que Claude busque algo en la documentación, investiga y guarda el resultado, aunque lo pidas como una pregunta.
+- Al pedir que Claude investigue o consulte documentación externa, investiga y guarda el resultado, aunque lo pidas como una pregunta.
 - Al pedir que mejore código enredado, propone los cambios antes de tocarlo.
 - Si dices que algo va raro sin contar qué, Claude pregunta qué ves y qué esperabas antes de investigar.
 - La ruta elegida se anuncia siempre antes de empezar.

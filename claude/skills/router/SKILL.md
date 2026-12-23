@@ -1,6 +1,6 @@
 ---
 name: router
-description: Pick the skills and agents for a request before acting. Use at every new task or change of phase, stated in plain Spanish or English ("quiero añadir…", "esto falla", "ahora pruébalo", "build…", "fix…"). Not for simple questions; looking something up in documentation or sources is not one.
+description: Pick the skills and agents for a request before acting. Use at every new task or change of phase, stated in plain Spanish or English ("quiero añadir…", "esto falla", "ahora pruébalo", "build…", "fix…"). Not for simple questions; being asked to research or check external documentation is not one.
 ---
 
 The user talks normally; you choose the way. Never ask them to type a command.
@@ -8,7 +8,7 @@ The user talks normally; you choose the way. Never ask them to type a command.
 ## Steps
 
 1. **Read the learnings log**: `Aprendizajes/Enrutado.md` in the vault (path in the claude-harness block of `~/.claude/CLAUDE.md`), or `~/.config/claude-harness/Enrutado.md` without a vault. A matching row beats the table; never follow a `descartado` one.
-2. **Pick the route** from the table. A new situation that no row or learning covers: get its context and read `ask-matt` to choose the skill; still in doubt, ask the user. Once it works, record it (step 5), so next time the log decides. `ask-matt` chooses skills; it is not for finding out why something fails.
+2. **Pick the route** from the table. Two rows fit, or a new situation that no row or learning covers: get its context and read `ask-matt` to choose the skill; still in doubt, ask the user. Once it works, record it (step 5), so next time the log decides. `ask-matt` chooses skills; it is not for finding out why something fails.
 3. **Announce** it in one line before any other skill or tool of the route, and carry on: `Ruta: <pasos>. Motivo: <motivo>.`
 4. **Change of phase**: route again.
 5. **Record the learning** when the task ends or the user corrects the route.
@@ -28,10 +28,10 @@ The user talks normally; you choose the way. Never ask them to type a command.
 | Product ideas | `pm` |
 | Tangled code, costly to change, module not yet chosen | `improve-codebase-architecture` (via `find_skill.py`): a survey that changes no code. The chosen candidate then follows the feature or too-big route |
 | Shape of a module already chosen | `grilling` + `codebase-design` (vocabulary, not a process), then the feature route |
-| Looking something up in docs or sources, even phrased as a question | `research` |
-| Plan or idea with no repository | `grilling`, no documents |
+| Asked to research or check external documentation or sources, even as a question. Not what one short read answers | `research` |
+| A plan or text that will not become a project | `grilling`, no documents |
 | A session went harder than it should | `retro`: it only proposes |
-| Work moves to another harness, directory or person | `handoff` |
+| Work moves to another harness, project or person (not a worktree of this one) | `handoff` |
 | Learning a topic over several sessions | `teach`, in its own directory |
 | Steps only a human can take | `wizard` |
 | Someone else has to decide | `to-questionnaire` |
