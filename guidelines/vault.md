@@ -17,11 +17,22 @@ Se cargan solo si hay un vault de Obsidian configurado. Su ruta está en el bloq
 | `Proyectos/<nombre>/Diario.md` | Al terminar un bloque de trabajo con avances reales. Máximo cinco líneas: hecho, pendiente y bloqueos. |
 | `Proyectos/<nombre>/Ideas.md` | Al proponer ideas de producto con `/pm`, al decidir sobre ellas y al avanzar de paso. No se borran. |
 | `Proyectos/<nombre>/Diseño/<funcionalidad>/` | Copia de cada maqueta aprobada, sin capturas. |
+| `Proyectos/<nombre>/Glosario.md` | Al fijar un término del proyecto. Sustituye a `GLOSSARY.md`. |
+| `Proyectos/<nombre>/Specs/` | Specs y mapas de `wayfinder`. No van a GitHub Issues. |
+| `Proyectos/<nombre>/Investigación/` | Resultados de `research`. |
+| `Proyectos/claude-harness/Manual.md` | Cómo funciona el harness y cómo pedir las cosas en lenguaje normal. Al cambiar su funcionamiento. |
+| `Proyectos/claude-harness/Roadmap.md` | Incrementos, mejoras propuestas y su estado. |
+| `Aprendizajes/Enrutado.md` | Al terminar una tarea o corregir el usuario la ruta. Ver «Aprendizajes de enrutado». |
 | `Proyectos/claude-harness/Informes/<AAAA-MM-DD>/<HHMM>-<proyecto>.md` | En cada sesión, en cualquier proyecto. Ver «Informe de sesión». |
 | `Aprendizajes/<tema>.md` | Solo si sirve para otro proyecto y ha costado descubrirlo. Ampliar la nota existente antes de crear otra. |
 
 - Al arrancar un proyecto, crear la ficha y las decisiones a partir de `Plantillas/` antes que el repositorio. Su `CLAUDE.md` apunta a la ficha.
+- Las carpetas se crean solo cuando hagan falta. Los ADR van a `Decisiones.md`.
 - Al retomarlo, leer primero la ficha y la última entrada del diario.
+
+## Aprendizajes de enrutado
+
+Se anotan sin preguntar, a partir de `Plantillas/Enrutado.md`, con las reglas de la skill `router`. Nunca cambiar el harness sin aprobación.
 
 ## Informe de sesión
 

@@ -1,8 +1,7 @@
 ---
 name: design
-description: Delegate a design or a comparison with the mockup to the designer subagent.
+description: Delegate a design or a comparison with the mockup to the designer subagent. Use for new screens or flows before coding them, to compare what was built with the approved mockup, and before delegating to `designer`.
 argument-hint: "[screen or flow]"
-disable-model-invocation: true
 ---
 
 Design requested by the user: $ARGUMENTS

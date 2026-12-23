@@ -2,6 +2,10 @@
 
 How the engineering skills should consume this repo's domain documentation when exploring the codebase.
 
+## Where they live
+
+With a vault configured (path in the claude-harness block of `~/.claude/CLAUDE.md`), the glossary is `Proyectos/<name>/Glosario.md` and ADRs are entries in `Proyectos/<name>/Decisiones.md`: read and write those wherever this file or a skill says `GLOSSARY.md` or `docs/adr/`. The layout below applies without a vault.
+
 ## Before exploring, read these
 
 - **`GLOSSARY.md`** at the repo root, or

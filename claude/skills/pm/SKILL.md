@@ -1,8 +1,7 @@
 ---
 name: pm
-description: Product manager. Researches, scores and challenges product ideas, and records what the user decides.
+description: Product manager. Researches, scores and challenges product ideas, and records what the user decides. Use when the user asks for product ideas or what to build next, or before recording an idea in the backlog.
 argument-hint: "[focus]"
-disable-model-invocation: true
 ---
 
 Focus requested by the user (optional): $ARGUMENTS
@@ -25,4 +24,4 @@ A project is personal (the user is the client) or for others. Personal: no succe
 5. The user chooses which go on. The others stay in the backlog with their reason. If none is chosen, stop: no critic.
 6. Send only the chosen ones to the `idea-critic` agent: the idea, its user, the evidence and whether the project is personal, without your reasoning or preference.
 7. Update the scores and show the objections; those it would discard stay, marked with why. A simulation discards ideas; it does not prove demand.
-8. The user approves or not. Record decision and reason; a rejected idea becomes `descartada`. With an approved one, drive the chain of section 14 of the guidelines, starting with `grilling`, and keep its `Paso` up to date in the backlog.
+8. The user approves or not. Record decision and reason; a rejected idea becomes `descartada`. With an approved one, drive the chain in the `router` skill, starting with `grilling`, and keep its `Paso` up to date in the backlog.
