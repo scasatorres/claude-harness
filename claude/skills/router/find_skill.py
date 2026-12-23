@@ -27,7 +27,33 @@ def read_json(path):
     return value
 
 
-def plugin_folder(home):
+def disabled(home, cwd, key):
+    """Whether the settings that apply in cwd turn the plugin off."""
+    enabled = True
+    files = [home / ".claude" / "settings.json"]
+    root = next((folder for folder in (cwd, *cwd.parents) if (folder / ".git").exists()), cwd)
+    for folder in dict.fromkeys((root, cwd)):
+        files += [folder / ".claude" / name for name in ("settings.json", "settings.local.json")]
+    for path in files:  # Later files win.
+        try:
+            enabled = read_json(path).get("enabledPlugins", {}).get(key, enabled)
+        except (SkillError, AttributeError):
+            continue
+    return enabled is False
+
+
+def applies(entry, cwd):
+    """Whether an installation reaches cwd: project and local ones only reach their project."""
+    if entry.get("scope") not in ("project", "local"):
+        return True
+    project = entry.get("projectPath")
+    if not isinstance(project, str):
+        return False
+    project = Path(project).resolve()
+    return project == cwd or project in cwd.parents
+
+
+def plugin_folder(home, cwd):
     registry = home / ".claude" / "plugins" / "installed_plugins.json"
     missing = f"El plugin {PLUGIN} no está instalado."
     if not registry.exists():
@@ -35,12 +61,16 @@ def plugin_folder(home):
     plugins = read_json(registry).get("plugins")
     if not isinstance(plugins, dict):
         raise SkillError(f"{registry} no tiene el formato esperado.")
-    entries = [entry for key, value in plugins.items()
+    entries = [(key, entry) for key, value in plugins.items()
                if key.split("@")[0] == PLUGIN and isinstance(value, list)
                for entry in value
-               if isinstance(entry, dict) and isinstance(entry.get("installPath"), str)]
+               if isinstance(entry, dict) and isinstance(entry.get("installPath"), str)
+               and applies(entry, cwd)]
     if not entries:
         raise SkillError(missing)
+    entries = [entry for key, entry in entries if not disabled(home, cwd, key)]
+    if not entries:
+        raise SkillError(f"El plugin {PLUGIN} está desactivado.")
     entries.sort(key=lambda entry: entry.get("scope") != "user")
     for entry in entries:
         folder = Path(entry["installPath"])
@@ -78,7 +108,7 @@ def main(argv=None):
         print("Uso: find_skill.py [nombre]", file=sys.stderr)
         return 2
     try:
-        folder = plugin_folder(Path.home())
+        folder = plugin_folder(Path.home(), Path.cwd().resolve())
         if argv:
             print(find(folder, argv[0]))
         else:

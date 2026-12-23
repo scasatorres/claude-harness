@@ -32,13 +32,7 @@ Se cargan solo si hay un vault de Obsidian configurado. Su ruta está en el bloq
 
 ## Aprendizajes de enrutado
 
-- Una tabla con las columnas Situación, Ruta, Resultado, Veces, Proyectos y Estado (`observado`, `confirmado`, `norma`, `descartado`), a partir de `Plantillas/Enrutado.md`.
-- Máximo 40 filas: ampliar la fila existente antes de crear otra.
-- Pasa a `confirmado` al repetirse en dos sesiones; entonces proponer convertirlo en norma del harness. Nunca cambiar el harness sin aprobación.
-
-## Sin vault
-
-Los aprendizajes de enrutado van a `~/.config/claude-harness/Enrutado.md`; el glosario, los ADR, las specs y las investigaciones, al repositorio.
+Se anotan sin preguntar, a partir de `Plantillas/Enrutado.md`, con las reglas de la skill `router`. Nunca cambiar el harness sin aprobación.
 
 ## Informe de sesión
 

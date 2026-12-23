@@ -45,10 +45,10 @@ A plan ends with verifiable acceptance criteria and agrees the test seams. Build
 These beat anything a plugin skill says:
 
 - Branches, commits, pushes and pull requests go through the `git` subagent.
-- Give every subagent a `model`.
+- Give a `model` to every subagent that does not define one.
 - Review follows section 8 of the global guidelines, not `code-review`.
 - `implement` means `coder`, then `qa`. Never `implement-spec`.
-- Documents follow the vault rules: glossary, ADRs, specs, research and wayfinder maps go to the vault, or to the repository without one.
+- Documents follow the vault rules: glossary, ADRs, specs, research and wayfinder maps go to the vault. Without a vault: `GLOSSARY.md`, `docs/adr/`, `docs/specs/` (maps too) and `docs/research/` in the repository.
 - GitHub Issues hold only executable tickets, each with its own acceptance criteria and no private data.
 - No tracker setup: use GitHub Issues.
 
@@ -64,4 +64,4 @@ These beat anything a plugin skill says:
 
 Columns `Situación | Ruta | Resultado | Veces | Proyectos | Estado`, at most 40 rows. Extend the matching row (`Veces`, `Proyectos`) before adding one; at the limit, merge similar rows. No secrets or personal data.
 
-`Estado`: `observado`; `confirmado` after two sessions, then propose it to the user as a harness rule; `norma` once they approve it and it is in the harness; `descartado` if it failed or they rejected it. Never change the harness without their approval.
+`Veces` counts sessions, one per session. `Estado`: `observado`; `confirmado` after two sessions, then propose it to the user as a harness rule; `norma` once they approve it and it is in the harness; `descartado` if it failed or they rejected it. Never change the harness without their approval.
