@@ -2,6 +2,23 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.12.0 - 2026-12-23
+
+### Novedades
+
+- Ya no necesitas comandos: pide las cosas con palabras normales y Claude elige las habilidades y los agentes, lo anuncia en una línea y sigue. Solo se detiene para tus aprobaciones o si tiene dudas. Los arreglos pequeños se hacen directamente.
+- Claude anota qué camino funcionó en cada tarea y lo que le corrijas, y lo aplica en las siguientes sesiones. Antes de convertirlo en una norma fija te pide permiso.
+- Con un vault, el glosario, las especificaciones y las investigaciones de cada proyecto se guardan en él; en GitHub quedan solo las tareas ejecutables. Sin vault se guardan en el repositorio.
+
+### Mejoras
+
+- Las ideas de producto y los diseños se activan también sin escribir sus comandos.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+- Para aprovechar todas las rutas, instala el plugin escribiendo en Claude Code `/plugin install mattpocock-skills@claude-plugins-official`. Sin él, Claude sigue con sus propias piezas y te avisa.
+
 ## 1.11.0 - 2026-12-23
 
 ### Novedades

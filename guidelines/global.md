@@ -16,13 +16,10 @@ Normas comunes a todos los proyectos de software. Forman parte de `claude-harnes
 - Objetivo: reducir el uso de tokens.
 - Un hook `SessionStart` lo recuerda al iniciar cada sesión.
 
-## 2. Pelotear ideas y proyectos antes de construir
+## 2. Elegir la ruta y pelotear antes de construir
 
-- Entrar en modo plan e invocar la skill `grilling` antes de empezar un proyecto nuevo, una funcionalidad nueva o una decisión de arquitectura.
-- Los arreglos pequeños se hacen directamente, sin entrevista.
-- El plan termina con una lista de criterios de aceptación verificables.
-- No construir hasta que el usuario confirme que el plan está claro.
-- El usuario también puede lanzarla con `/grill-me`, que llama a `grilling`.
+- Con cada tarea nueva o cambio de fase, invocar la skill `router`: elige skills y agentes, avisa de la ruta y sigue. No en preguntas sencillas.
+- Antes de un proyecto nuevo, una funcionalidad nueva o una decisión de arquitectura: modo plan y `grilling`. No construir hasta que el usuario confirme el plan. Los arreglos pequeños, directamente.
 
 ## 3. Arrancar proyectos
 
@@ -131,9 +128,4 @@ Normas:
 
 ## 14. Producto y diseño
 
-- Ideas del PM: `/pm` las investiga y puntúa → el usuario elige → el crítico revisa solo las elegidas → el usuario aprueba.
-- Idea que trae el usuario: sin `/pm`; va a `grilling` (`idea-critic` solo si lo pide) y, aprobado el plan, se anota en el backlog (`Ideas.md`) como `aprobada`.
-- Aprobada la idea, Claude encadena `grilling` → `designer` si hace falta → `coder` → `qa` → `designer` compara una vez → pull request. Se detiene solo para las aprobaciones (idea, plan, maqueta, push o pull request) y ante los permisos y límites de estas pautas. Anota en `Ideas.md` el paso actual de la idea, para retomarlo en otra sesión.
-- `designer`, solo en pantallas o flujos nuevos; los retoques pequeños siguen `DESIGN.md`. El usuario puede lanzarlo con `/design`, que dice cómo enseñar las maquetas y dónde guardarlas.
-- En cualquier cambio de interfaz, el encargo a `coder` menciona `DESIGN.md`. Con maqueta aprobada, los encargos a `coder` y `qa` llevan su ruta.
-- Claude no puede invocar `/pm` ni `/design`: antes de delegar en `designer`, leer `~/.claude/skills/design/SKILL.md`; antes de anotar una idea, `~/.claude/skills/pm/SKILL.md`, y seguirlas. Al fusionarse su pull request, la idea pasa a `construida`.
+- La cadena de ideas, diseño, programación y pruebas está en la skill `router`, con las skills `pm` y `design`. Solo se detiene para las aprobaciones (idea, plan, maqueta, push o pull request) y ante los permisos y límites de estas pautas.

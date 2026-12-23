@@ -50,7 +50,8 @@ La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run
 | `claude/hooks/review_guard.py` | Solo deja a ese subagente ejecutar comandos de lectura de una lista cerrada, sin acceso a tus archivos privados. |
 | `claude/skills/pr-review/` | Skill `/pr-review`, para pedir una revisión a mano, y `codex_review.py`, que la hace con Codex. |
 | `claude/hooks/git_guard.py` | Bloquea en ese subagente las formas habituales de operaciones destructivas. |
-| `claude/hooks/caveman_reminder.sh` | Recuerda activar `caveman` al iniciar cada sesión. |
+| `claude/hooks/caveman_reminder.sh` | Recuerda activar `caveman` y usar `router` al iniciar cada sesión. |
+| `claude/skills/router/` | Elige las skills y los agentes de cada tarea y anota qué ha funcionado. Con `find_skill.py` sigue las skills del plugin que Claude no puede invocar. |
 | `"model": "opusplan"` en `settings.json` | Usa Opus en modo plan y Sonnet en el resto. |
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano, y `clean_branches.py`. |
 | `claude/hooks/update_check_hook.py` | Avisa al iniciar la sesión de las versiones sin instalar. |
@@ -74,13 +75,27 @@ El control de `main` y `master` reconoce las formas habituales: si no puede sabe
 
 El hook `commit-msg` se instala solo en los repositorios que crees o clones después. En uno existente, ejecuta `git init` dentro: no borra nada. No actúa en proyectos que usen `core.hooksPath`, como los que tienen Husky.
 
+## Uso sin comandos
+
+Pide las cosas con palabras normales. Claude elige la ruta, la anuncia en una línea (`Ruta: … Motivo: …`) y sigue; solo se detiene para tus aprobaciones o si duda. Un arreglo pequeño se hace directamente. Los comandos `/` siguen como atajo opcional.
+
+Cada tarea deja un aprendizaje: en `Aprendizajes/Enrutado.md` del vault o, sin vault, en `~/.config/claude-harness/Enrutado.md`. Convertirlo en norma del harness requiere tu aprobación.
+
+Varias rutas usan el plugin [`mattpocock-skills`](https://github.com/mattpocock/skills), que el instalador todavía no instala. Dentro de Claude Code:
+
+```text
+/plugin install mattpocock-skills@claude-plugins-official
+```
+
+Sin él, Claude lo dice y sigue con las piezas del harness.
+
 ## Producto y diseño
 
-1. `/pm` no necesita que le des un problema: parte de `PRODUCT.md` (que dice si el proyecto es personal o para otros) y de las ideas ya anotadas. Investiga hasta cinco y te las presenta todas puntuadas: valor (1 a 5), esfuerzo (S, M, L) y confianza (Alta, Media, Baja; no es una probabilidad).
+1. Al pedir ideas de producto (o con `/pm`), Claude no necesita que le des un problema: parte de `PRODUCT.md` (que dice si el proyecto es personal o para otros) y de las ideas ya anotadas. Investiga hasta cinco y te las presenta todas puntuadas: valor (1 a 5), esfuerzo (S, M, L) y confianza (Alta, Media, Baja; no es una probabilidad).
 2. Eliges cuáles siguen y solo esas pasan al crítico. En un proyecto personal la crítica es más corta y no hay métrica de éxito ni criterio de retirada. Cada idea queda registrada con el motivo: en el vault o, sin vault, en `docs/product/ideas.md`.
 3. Una idea que traigas tú no pasa por `/pm`: se perfila directamente, con crítico solo si lo pides.
 4. Aprobada la idea, Claude encadena el plan, el diseño si hace falta, la programación, las pruebas, la comparación y el pull request, y solo se detiene para tus aprobaciones.
-5. Para pantallas o flujos nuevos, `/design` hace maquetas en `docs/design/` y te las abre en el navegador. En el primer diseño de un proyecto eliges entre dos o tres direcciones visuales, que quedan en `DESIGN.md`.
+5. Para pantallas o flujos nuevos, Claude (o tú con `/design`) hace maquetas en `docs/design/` y te las abre en el navegador. En el primer diseño de un proyecto eliges entre dos o tres direcciones visuales, que quedan en `DESIGN.md`.
 6. Las diferencias graves entre lo construido y la maqueta se corrigen solas; las menores las decides tú.
 
 Con vault, `docs/design/` no se versiona: las maquetas aprobadas se copian al vault. Sin vault, se versionan sin las capturas. `DESIGN.md` se versiona siempre.
