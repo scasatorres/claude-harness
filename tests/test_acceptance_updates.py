@@ -118,7 +118,7 @@ class UpgradeFromPreviousTest(Base):
         self.assertEqual(self.head(self.clone), target)
         self.assertEqual(self.state()["installed_version"], "1.7.0")
         self.assertEqual(sum("update_check_hook" in c for c in self.commands()), 1)
-        self.assertEqual(len(self.commands()), 3)
+        self.assertEqual(len(self.commands()), 4)
         self.assertEqual(self.cli("status").returncode, 0)
         self.assertIsNone(self.hook())
         self.assertEqual(self.git("status", "--porcelain", cwd=self.clone).stdout, "")

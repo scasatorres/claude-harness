@@ -150,7 +150,7 @@ class NoticeTest(UpdateCheckCase):
         settings = json.loads(self.settings.read_text())
         hooks = [h for g in settings["hooks"]["SessionStart"] for h in g["hooks"]]
         self.assertEqual({h["command"]: h["timeout"] for h in hooks}[module.UPDATE_COMMAND], 8)
-        self.assertEqual(sorted(h["timeout"] for h in hooks), [5, 5, 8])
+        self.assertEqual(sorted(h["timeout"] for h in hooks), [5, 5, 5, 8])
         self.assertEqual(self.run_hook()[0], "")
         self.publish("1.1.0", "news")
         self.forget_fetch()

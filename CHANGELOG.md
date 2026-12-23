@@ -2,6 +2,17 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.15.0 - 2026-12-23
+
+### Novedades
+
+- Con un vault, Claude te recuerda al abrir una sesión que toca revisar el harness: cuando pasan 14 días desde la última revisión o se acumulan 10 informes de sesión. Sale como mucho una vez al día y la revisión solo empieza si la pides.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+- Para activar el recordatorio, añade la línea `Última revisión: AAAA-MM-DD` en `Proyectos/claude-harness/Roadmap.md` de tu vault, si aún no la tienes.
+
 ## 1.14.0 - 2026-12-23
 
 ### Mejoras
