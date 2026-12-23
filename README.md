@@ -95,7 +95,7 @@ Sin él, Claude lo dice y sigue con las piezas del harness.
 1. Al pedir ideas de producto (o con `/pm`), Claude no necesita que le des un problema: parte de `PRODUCT.md` (que dice si el proyecto es personal o para otros) y de las ideas ya anotadas. Investiga hasta cinco y te las presenta todas puntuadas: valor (1 a 5), esfuerzo (S, M, L) y confianza (Alta, Media, Baja; no es una probabilidad).
 2. Eliges cuáles siguen y solo esas pasan al crítico. En un proyecto personal la crítica es más corta y no hay métrica de éxito ni criterio de retirada. Cada idea queda registrada con el motivo: en el vault o, sin vault, en `docs/product/ideas.md`.
 3. Una idea que traigas tú no pasa por `/pm`: se perfila directamente, con crítico solo si lo pides.
-4. Aprobada la idea, Claude encadena el plan, el diseño si hace falta, la programación, las pruebas, la comparación y el pull request, y solo se detiene para tus aprobaciones.
+4. Aprobada la idea, Claude encadena el plan, el diseño si hace falta, la programación, las pruebas, la comparación y el pull request, y solo se detiene para tus aprobaciones. Si la idea se parte en varias entregas, cada una tiene su pull request y la siguiente espera a que fusiones la anterior.
 5. Para pantallas o flujos nuevos, Claude (o tú con `/design`) hace maquetas en `docs/design/` y te las abre en el navegador. En el primer diseño de un proyecto eliges entre dos o tres direcciones visuales, que quedan en `DESIGN.md`.
 6. Las diferencias graves entre lo construido y la maqueta se corrigen solas; las menores las decides tú.
 
