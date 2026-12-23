@@ -10,3 +10,17 @@ Instalador y configuración global de Claude Code. Lee `README.md` para la estru
 - **Compatibilidad:** Python 3.9, sin dependencias, macOS y Linux.
 - **`third_party/`:** no se edita. Consulta `third_party/README.md` para actualizar.
 - Si hay un vault configurado, la ficha está en `Proyectos/claude-harness/Ficha.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Las tareas van en GitHub Issues. Ver `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Etiquetas por defecto. Ver `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Contexto único (`single-context`). Ver `docs/agents/domain.md`.
