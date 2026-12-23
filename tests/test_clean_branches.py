@@ -348,10 +348,17 @@ class HookTest(CleanCase):
             self.assertLess(time.monotonic(), deadline)
             time.sleep(0.05)
 
+    def wait_cleaned(self, branch):
+        """Waits for the background cleanup to delete the branch and to stop writing."""
+        self.wait(lambda: not self.rev(f"refs/heads/{branch}"))
+        # It still writes to .git after deleting the branch, until it releases its lock.
+        with open(self.repo / ".git" / "claude-harness-cleanup.lock") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+
     def test_cleans_in_the_background_once_every_few_minutes(self):
         self.branch()
         self.hook(self.repo)
-        self.wait(lambda: not self.rev("refs/heads/feat/x"))
+        self.wait_cleaned("feat/x")
         self.branch("feat/y")
         calls = self.gh_file.with_name("gh.json.calls")
         before = calls.read_text()
@@ -361,7 +368,7 @@ class HookTest(CleanCase):
         stamp = next((self.home / ".config" / "claude-harness" / "cleanup").iterdir())
         os.utime(stamp, (time.time() - 600,) * 2)
         self.hook(self.repo)
-        self.wait(lambda: not self.rev("refs/heads/feat/y"))
+        self.wait_cleaned("feat/y")
 
     def test_silent_outside_a_repository_or_with_bad_input(self):
         self.hook(self.home)
