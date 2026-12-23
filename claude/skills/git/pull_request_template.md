@@ -6,6 +6,10 @@
 
 <!-- The problem or need. Link the issue if there is one: Closes #123 -->
 
+## Acceptance criteria
+
+<!-- What was agreed for this pull request, one per line. Omit in small changes without a plan. -->
+
 ## How
 
 <!-- Main decisions a reader could not guess from the diff. Omit in small changes. -->

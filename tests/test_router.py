@@ -141,6 +141,23 @@ class RouterSkill(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
+    def test_plans_in_vertical_slices(self):
+        text = read("claude", "skills", "router", "SKILL.md")
+        for phrase in ("Plan in vertical slices", "is one pull request", "about 1,000 changed lines",
+                       "keep it whole and say why in the plan", "once the user has merged the previous one",
+                       "what it catches and what it misses", "repeated for each slice"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+        guidelines = read("guidelines", "global.md")
+        body = re.search(r"^## 7\. .*?(?=^## |\Z)", guidelines, re.M | re.S)[0]
+        self.assertIn("cortes verticales", body)
+        self.assertIn("`router`", body)
+
+    def test_a_small_bug_fix_starts_with_a_failing_test(self):
+        text = read("claude", "skills", "router", "SKILL.md")
+        row = next(line for line in text.splitlines() if line.startswith("| Small, clear fix |"))
+        self.assertIn("For a bug, first see its test fail", row)
+
     def test_the_session_hook_reminds_both_skills(self):
         result = subprocess.run(["sh", str(REPO / "claude" / "hooks" / "caveman_reminder.sh")],
                                 text=True, capture_output=True, check=True)

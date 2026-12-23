@@ -9,7 +9,7 @@ Design requested by the user: $ARGUMENTS
 Delegate it to the `designer` subagent with the Agent tool. Do not design it yourself.
 
 1. If nothing was given, take the agreed plan from the conversation. Ask only if it is still unclear.
-2. Include in the prompt: absolute project path, mode (design or compare), feature, verifiable acceptance criteria, the user's choices so far and, to compare, the mockup and screenshot paths. The subagent does not see this conversation.
+2. Include in the prompt: absolute project path, mode (design or compare), feature, verifiable acceptance criteria, the user's choices so far and, to compare, the mockup and screenshot paths and, with several slices, the screens and states this slice covers. The subagent does not see this conversation.
 3. Relay its questions and directions, and delegate again with the answers.
 4. Open the mockups in the user's browser (`open` on macOS, `xdg-open` on Linux) and, if the project has Playwright, open too the screenshots at 375 and 1280 px from `docs/design/<feature>/.screens/`.
 5. The user approves the mockup before `coder` starts. Give `coder` and `qa` the path of the approved mockup, and `coder` also `DESIGN.md`.

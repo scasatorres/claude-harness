@@ -18,8 +18,8 @@ The user talks normally; you choose the way. Never ask them to type a command.
 | Situation | Route |
 | --- | --- |
 | No symptom or goal stated ("something's odd", "take a look") | Ask what they see and what they expected. Do not diagnose or edit first |
-| Small, clear fix | Do it here with its test, then `git`. No plan mode, no `coder` |
-| Feature in one repository | Plan mode, `grilling` + `domain-modeling`, `design` if there are new screens, `coder`, `qa`, `git`, review |
+| Small, clear fix | Do it here with its test, then `git`. For a bug, first see its test fail; if no test can reproduce it, say so. No plan mode, no `coder` |
+| Feature in one repository | Plan mode, `grilling` + `domain-modeling`, `design` if there are new screens, then `coder`, `qa`, `git` and review, repeated for each slice |
 | Question only a running thing answers | `prototype`, then back to the plan |
 | Too big for one session | `grilling` + `domain-modeling` until decided, then `to-spec` (it does not interview), `to-tickets`, one ticket at a time, each with its pull request |
 | Huge, foggy project | `wayfinder`, then `to-spec` |
@@ -37,6 +37,10 @@ The user talks normally; you choose the way. Never ask them to type a command.
 | Someone else has to decide | `to-questionnaire` |
 | The user did not follow | `wait-what` |
 | Skills, agents or guidelines | `writing-for-agents` |
+
+Plan in vertical slices. Each one crosses every layer it needs (data, API, screen, tests), can be checked on its own, has its own acceptance criteria and is one pull request. Split what you expect to pass about 1,000 changed lines, not counting lock or generated files; if no smaller slice works on its own, keep it whole and say why in the plan. Work one slice at a time: start the next from updated `main` once the user has merged the previous one. Keep the pending ones, with their criteria and seams, in `Próximos pasos` of the project's `Ficha.md`, or in GitHub Issues without a vault. A mechanical change across the whole codebase goes in another order: add the new form, migrate in batches, remove the old one.
+
+For each test seam (the public interface where behaviour is checked), the plan says what it catches and what it misses.
 
 A plan ends with verifiable acceptance criteria and agrees the test seams. Build nothing until the user confirms it. Keep their approvals: plan, mockup, push and pull request. `/grill-me`, `/pm` and `/design` stay as optional shortcuts.
 
@@ -64,7 +68,7 @@ These beat anything a plugin skill says:
 
 - PM ideas: `pm` researches and scores → the user chooses → the critic reviews only those → the user approves.
 - An idea the user brings skips `pm`: `grilling` (`idea-critic` only if asked); once the plan is approved, record it in `Ideas.md` as `aprobada`.
-- An approved idea chains `grilling` → `designer` if needed → `coder` → `qa` → `designer` compares once → pull request. Stop only for approvals (idea, plan, mockup, push or pull request) and for the permissions and limits of the guidelines. Keep the current step in `Ideas.md`, to resume in another session. When its pull request is merged it becomes `construida`.
+- An approved idea chains `grilling` → `designer` if needed → `coder` → `qa` → `designer` compares once → pull request. With several slices, the chain from `coder` on repeats for each, and `designer` compares only the screens and states that slice covers. Stop only for approvals (idea, plan, mockup, push or pull request), the wait for a slice to be merged and for the permissions and limits of the guidelines. Keep the current step in `Ideas.md`, to resume in another session. When the pull request of its last slice is merged it becomes `construida`.
 - `designer` only for new screens or flows; small touches follow `DESIGN.md`. Invoke `design` before delegating to it (mockups: showing and storing), and `pm` before recording an idea.
 - In any interface change, the `coder` prompt names `DESIGN.md`. With an approved mockup, `coder` and `qa` get its path.
 

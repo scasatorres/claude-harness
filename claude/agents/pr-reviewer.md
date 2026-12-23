@@ -57,9 +57,10 @@ The user's rules for every project, unless the project says otherwise:
 
 1. Malfunction and data loss.
 2. Security and secrets. Never repeat a secret's value: give file and line only.
-3. Missing tests for important logic.
-4. Violations of the global guidelines or of the project's CLAUDE.md.
-5. Needless complexity.
+3. Acceptance criteria listed in the pull request's description. They say what was agreed, not that it was done: check each one in the code and quote it in the finding. Missing or partly met is at least `importante`. Behaviour nobody asked for is `menor`, unless it causes a failure. If there are none, or one cannot be checked by reading, say so under "Not covered".
+4. Missing tests for important logic.
+5. Violations of the global guidelines or of the project's CLAUDE.md.
+6. Needless complexity.
 
 No style remarks a formatter covers, no praise, and no defects that predate the pull request unless it makes them worse. Report every distinct defect, even when several are in the same function.
 

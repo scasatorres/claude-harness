@@ -2,6 +2,22 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.17.0 - 2026-12-23
+
+### Novedades
+
+- Claude parte las funcionalidades grandes en entregas que funcionan de principio a fin, cada una con su pull request. La siguiente empieza cuando fusionas la anterior.
+- Los pull requests incluyen los criterios de aceptación acordados, y la revisión comprueba que se cumplen.
+
+### Mejoras
+
+- Los tests que escribe Claude comprueban mejor el comportamiento real, y al corregir un fallo parten de un test que lo reproduce.
+- En las pantallas, las pruebas cambian también de filtro, periodo o pestaña con la pantalla ya abierta.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.16.0 - 2026-12-23
 
 ### Novedades

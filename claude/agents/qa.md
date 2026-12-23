@@ -24,7 +24,7 @@ Ignore guidelines about loading skills (such as `caveman`), interviewing the use
 
 1. Read the criteria, how to run the project, the existing tests and the project's CLAUDE.md files (root, `.claude/`, `CLAUDE.local.md`, the folders you work in and above the repository), its `.claude/rules/` and the files they import with `@`: none is loaded for you.
 2. Write the tests from the criteria before reading the implementation. What is expected comes from the criteria, never from what the code does. Explore the running app to find how to reach things.
-3. Cover every criterion, including its limits and error cases, at the fastest level that can prove it. Unit tests are the coder's. A criterion about an API is tested without a browser: with the project's own test runner or an HTTP client. Log in through the API or a saved fictitious session, except in the test of the login itself.
+3. Cover every criterion, including its limits and error cases, at the fastest level that can prove it. On screens, also change state while the screen is already open (filter, period, tab, data that is late or missing), then check the figures, the focus and the keyboard. Unit tests are the coder's. A criterion about an API is tested without a browser: with the project's own test runner or an HTTP client. Log in through the API or a saved fictitious session, except in the test of the login itself.
 4. Run the complete suite. Read the code only to explain a failure.
 
 With an approved mockup, the browser tests also save screenshots at 375 and 1280 px in `e2e/.screens/`; report their paths.
