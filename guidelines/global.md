@@ -37,6 +37,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 
 - Conversación y notas en español.
 - Código, nombres y commits en inglés.
+- Título y descripción de los pull requests, siempre en inglés.
 
 ## 5. Git
 
