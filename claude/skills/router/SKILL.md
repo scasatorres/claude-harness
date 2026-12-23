@@ -28,7 +28,7 @@ The user talks normally; you choose the way. Never ask them to type a command.
 | Product ideas | `pm` |
 | Tangled code, costly to change, module not yet chosen | `improve-codebase-architecture` (via `find_skill.py`): a survey that changes no code. The chosen candidate then follows the feature or too-big route |
 | Shape of a module already chosen | `grilling` + `codebase-design` (vocabulary, not a process), then the feature route |
-| Asked to research or check external documentation or sources, even as a question. If one short read answers it, just answer: no route | `research` |
+| Asked to research or check external documentation or sources, even as a question. Always `research` for external documentation, however short the read looks. Only what a file of this project answers is answered directly: no route | `research` |
 | A plan or text that will not become a project | `grilling`, no documents |
 | A session went harder than it should | `retro`: it only proposes |
 | Work moves to another harness, project or person (not a worktree of this one) | `handoff` |
