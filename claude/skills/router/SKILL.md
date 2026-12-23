@@ -1,6 +1,6 @@
 ---
 name: router
-description: Pick the skills and agents for a request before acting. Use at every new task or change of phase, stated in plain Spanish or English ("quiero añadir…", "esto falla", "ahora pruébalo", "build…", "fix…"). Not for simple questions.
+description: Pick the skills and agents for a request before acting. Use at every new task or change of phase, stated in plain Spanish or English ("quiero añadir…", "esto falla", "ahora pruébalo", "build…", "fix…"). Not for simple questions; looking something up in documentation or sources is not one.
 ---
 
 The user talks normally; you choose the way. Never ask them to type a command.
@@ -8,8 +8,8 @@ The user talks normally; you choose the way. Never ask them to type a command.
 ## Steps
 
 1. **Read the learnings log**: `Aprendizajes/Enrutado.md` in the vault (path in the claude-harness block of `~/.claude/CLAUDE.md`), or `~/.config/claude-harness/Enrutado.md` without a vault. A matching row beats the table; never follow a `descartado` one.
-2. **Pick the route** from the table. In doubt, read `ask-matt`; still in doubt, ask the user.
-3. **Announce** it in one line and carry on: `Ruta: <pasos>. Motivo: <motivo>.`
+2. **Pick the route** from the table. A new situation that no row or learning covers: get its context and read `ask-matt` to choose the skill; still in doubt, ask the user. Once it works, record it (step 5), so next time the log decides. `ask-matt` chooses skills; it is not for finding out why something fails.
+3. **Announce** it in one line before any other skill or tool of the route, and carry on: `Ruta: <pasos>. Motivo: <motivo>.`
 4. **Change of phase**: route again.
 5. **Record the learning** when the task ends or the user corrects the route.
 
@@ -17,16 +17,22 @@ The user talks normally; you choose the way. Never ask them to type a command.
 
 | Situation | Route |
 | --- | --- |
+| No symptom or goal stated ("something's odd", "take a look") | Ask what they see and what they expected. Do not diagnose or edit first |
 | Small, clear fix | Do it here with its test, then `git`. No plan mode, no `coder` |
 | Feature in one repository | Plan mode, `grilling` + `domain-modeling`, `design` if there are new screens, `coder`, `qa`, `git`, review |
 | Question only a running thing answers | `prototype`, then back to the plan |
-| Too big for one session | `to-spec`, `to-tickets`, one ticket at a time, each with its pull request |
+| Too big for one session | `grilling` + `domain-modeling` until decided, then `to-spec` (it does not interview), `to-tickets`, one ticket at a time, each with its pull request |
 | Huge, foggy project | `wayfinder`, then `to-spec` |
-| Hard or intermittent bug, slowness | `diagnosing-bugs` |
+| Hard or intermittent bug, slowness, with a symptom to describe | `diagnosing-bugs` |
 | Other people's issues piling up | `triage` |
 | Product ideas | `pm` |
-| Debt or module design | `improve-codebase-architecture`, `codebase-design` |
-| Reading documentation | `research` |
+| Tangled code, costly to change, module not yet chosen | `improve-codebase-architecture` (via `find_skill.py`): a survey that changes no code. The chosen candidate then follows the feature or too-big route |
+| Shape of a module already chosen | `grilling` + `codebase-design` (vocabulary, not a process), then the feature route |
+| Looking something up in docs or sources, even phrased as a question | `research` |
+| Plan or idea with no repository | `grilling`, no documents |
+| A session went harder than it should | `retro`: it only proposes |
+| Work moves to another harness, directory or person | `handoff` |
+| Learning a topic over several sessions | `teach`, in its own directory |
 | Steps only a human can take | `wizard` |
 | Someone else has to decide | `to-questionnaire` |
 | The user did not follow | `wait-what` |
@@ -48,6 +54,7 @@ These beat anything a plugin skill says:
 - Give a `model` to every subagent that does not define one.
 - Review follows section 8 of the global guidelines, not `code-review`.
 - `implement` means `coder`, then `qa`. Never `implement-spec`.
+- `research`: one background agent with `model: sonnet`, told not to start another.
 - Documents follow the vault rules: glossary, ADRs, specs, research and wayfinder maps go to the vault. Without a vault: `GLOSSARY.md`, `docs/adr/`, `docs/specs/` (maps too) and `docs/research/` in the repository.
 - GitHub Issues hold only executable tickets, each with its own acceptance criteria and no private data.
 - No tracker setup: use GitHub Issues.

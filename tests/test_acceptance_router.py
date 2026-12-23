@@ -188,7 +188,7 @@ class Texts(unittest.TestCase):
                 ("log first", r"1\. \*\*Read the learnings log\*\*"),
                 ("route table", r"(?m)^\| Situation \| Route \|$"),
                 ("announcement", r"(?i)announce\*\* it in one line"),
-                ("ask-matt before asking", r"(?i)in doubt, read `ask-matt`; still in doubt, ask"),
+                ("ask-matt before asking", r"(?i)new situation[^\n]*read `ask-matt`[^\n]*still in doubt, ask"),
                 ("learning on correction", r"(?i)record the learning\*\*.*corrects the route"),
                 ("without vault", r"~/\.config/claude-harness/Enrutado\.md`? without a vault"),
                 ("approval", r"Never change the harness without their approval"),

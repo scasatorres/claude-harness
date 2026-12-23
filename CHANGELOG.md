@@ -2,6 +2,27 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.13.0 - 2026-12-23
+
+### Novedades
+
+- Claude sabe también proponer mejoras tras una sesión difícil, preparar el traspaso del trabajo a otra herramienta, carpeta o persona, y enseñarte un tema en varias sesiones.
+
+### Mejoras
+
+- Las rutas siguen la documentación de las habilidades: antes de dividir un trabajo grande te entrevista, y ante una situación nueva elige la habilidad y lo recuerda.
+
+### Correcciones
+
+- Al pedir que Claude busque algo en la documentación, investiga y guarda el resultado, aunque lo pidas como una pregunta.
+- Al pedir que mejore código enredado, propone los cambios antes de tocarlo.
+- Si dices que algo va raro sin contar qué, Claude pregunta qué ves y qué esperabas antes de investigar.
+- La ruta elegida se anuncia siempre antes de empezar.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.12.0 - 2026-12-23
 
 ### Novedades
