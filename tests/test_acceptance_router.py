@@ -15,11 +15,6 @@ PREVIOUS = "696ea95"  # main before the router.
 TEMPLATES = ("Enrutado.md", "Glosario.md")
 
 
-def show(path):
-    return subprocess.run(["git", "show", f"{PREVIOUS}:{path}"], cwd=REPO, text=True, encoding="utf-8",
-                          capture_output=True, check=True).stdout
-
-
 # Criterion 1
 class InstalledPieces(HarnessCase):
     def assert_router(self, repo):
