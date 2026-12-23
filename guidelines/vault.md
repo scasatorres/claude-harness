@@ -21,7 +21,7 @@ Se cargan solo si hay un vault de Obsidian configurado. Su ruta está en el bloq
 | `Proyectos/<nombre>/Specs/` | Specs y mapas de `wayfinder`. No van a GitHub Issues. |
 | `Proyectos/<nombre>/Investigación/` | Resultados de `research`. |
 | `Proyectos/claude-harness/Manual.md` | Cómo funciona el harness y cómo pedir las cosas en lenguaje normal. Al cambiar su funcionamiento. |
-| `Proyectos/claude-harness/Roadmap.md` | Incrementos, mejoras propuestas y su estado. |
+| `Proyectos/claude-harness/Roadmap.md` | Incrementos, mejoras propuestas y su estado. Al terminar una revisión periódica del harness, actualizar su línea `Última revisión: AAAA-MM-DD`. |
 | `Proyectos/claude-harness/Seguimiento del router.md` | Si en la sesión se ha usado el router, en cualquier proyecto: lo observado de sus puntos. |
 | `Aprendizajes/Enrutado.md` | Al terminar una tarea o corregir el usuario la ruta. Ver «Aprendizajes de enrutado». |
 | `Proyectos/claude-harness/Informes/<AAAA-MM-DD>/<HHMM>-<proyecto>.md` | En cada sesión, en cualquier proyecto. Ver «Informe de sesión». |
