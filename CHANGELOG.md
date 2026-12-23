@@ -2,6 +2,13 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.18.0 - 2026-12-23
+
+### Mejoras
+
+- El informe de cada sesión propone cómo evitar que se repita cada error, con una comprobación automática cuando se puede.
+- Durante diez informes, anota además las correcciones que fallan y las decisiones del proyecto que se contradicen, para decidir con datos si hacen falta más mejoras.
+
 ## 1.17.0 - 2026-12-23
 
 ### Novedades
