@@ -13,6 +13,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 ### Mejoras
 
 - Las ideas de producto y los diseños se activan también sin escribir sus comandos.
+- Claude te pide permiso antes de descargar o ejecutar código de un pull request o una incidencia de otra persona, y sus aprendizajes nunca le permiten saltarse pruebas, revisiones ni aprobaciones.
 
 ### Qué tienes que hacer
 
