@@ -20,6 +20,7 @@ BLOCK_END = "<!-- claude-harness:end -->"
 HOOK_COMMAND = 'sh "$HOME/.claude/hooks/caveman_reminder.sh"'
 CLEANUP_COMMAND = 'python3 -I "$HOME/.claude/hooks/clean_branches_hook.py" 2>/dev/null || true'
 UPDATE_COMMAND = 'python3 -I "$HOME/.claude/hooks/update_check_hook.py" 2>/dev/null || true'
+REVIEW_COMMAND = 'python3 -I "$HOME/.claude/hooks/review_reminder_hook.py" 2>/dev/null || true'
 # If the guard is missing or fails it asks: exit code 2 would block every command.
 MAIN_GUARD_COMMAND = ('python3 -I "$HOME/.claude/hooks/main_branch_guard.py" || printf \'%s\\n\' '
                       '\'{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask",'
@@ -31,6 +32,7 @@ HOOKS = {
     HOOK_COMMAND: Hook("el hook de inicio", "SessionStart", None, 5),
     CLEANUP_COMMAND: Hook("el hook de limpieza de ramas", "SessionStart", None, 5),
     UPDATE_COMMAND: Hook("el hook de aviso de actualizaciones", "SessionStart", None, 8),
+    REVIEW_COMMAND: Hook("el hook de recordatorio de revisión", "SessionStart", None, 5),
     MAIN_GUARD_COMMAND: Hook("el hook de autorización en main", "PreToolUse", "Bash|Monitor", 10),
 }
 FETCH_TIMEOUT = 3  # Seconds that a session start may wait for the remote.
@@ -43,6 +45,9 @@ TEMPLATE_DIR = "~/.config/git/template"
 MODEL = "opusplan"  # Opus in plan mode, Sonnet otherwise.
 VAULT_NOTES = {"Pautas globales.md": "global.md", "Pautas del vault.md": "vault.md"}
 VAULT_FOLDERS = ("Proyectos", "Aprendizajes", "Plantillas")
+REVIEW_DAYS = 14  # A review of the harness is due after these days...
+REVIEW_REPORTS = 10  # ...or these session reports, whichever comes first.
+REVIEW_DATE = re.compile(r"^Última revisión:[ \t]*([0-9]{4}-[0-9]{2}-[0-9]{2})\s*$", re.MULTILINE)
 
 
 class HarnessError(Exception):
@@ -579,6 +584,7 @@ class Harness:
         report(self.has_hook(settings, HOOK_COMMAND), "Hook de inicio en settings.json")
         report(self.has_hook(settings, CLEANUP_COMMAND), "Hook de limpieza de ramas en settings.json")
         report(self.has_hook(settings, UPDATE_COMMAND), "Hook de aviso de actualizaciones en settings.json")
+        report(self.has_hook(settings, REVIEW_COMMAND), "Hook de recordatorio de revisión en settings.json")
         report(self.has_hook(settings, MAIN_GUARD_COMMAND), "Hook de autorización en main en settings.json")
         model = settings.get("model", MODEL)
         if model != MODEL:
@@ -817,6 +823,58 @@ class Harness:
             "Si estás en modo plan, hazlo al salir de él. Si no puedes preguntar al usuario (por ejemplo, "
             "con `claude -p`), ignora este aviso.",
         ))
+
+
+    # --- Periodic review -----------------------------------------------------
+
+    def review_notice(self):
+        """Output of the SessionStart hook if a review of the harness is due, else None."""
+        vault = self.config["vault"]
+        if not vault:
+            return None
+        project = Path(vault["path"]) / "Proyectos" / "claude-harness"
+        roadmap = project / "Roadmap.md"
+        if not roadmap.is_file():
+            return None
+        match = REVIEW_DATE.search(roadmap.read_text(encoding="utf-8-sig"))
+        if not match:
+            return None
+        last = datetime.date.fromisoformat(match[1])
+        today = datetime.date.today()
+        days = (today - last).days
+        reports = 0
+        for folder in (project / "Informes").glob("*"):
+            try:
+                date = datetime.date.fromisoformat(folder.name)
+            except ValueError:
+                continue
+            if date > last:
+                reports += sum(report.is_file() for report in folder.glob("*.md"))
+        if days < REVIEW_DAYS and reports < REVIEW_REPORTS:
+            return None
+        shown = self.data / "review-reminder"
+        if shown.is_file() and shown.read_text(encoding="utf-8") == today.isoformat():
+            return None
+        self.write_text(shown, today.isoformat())
+
+        message = (f"claude-harness: toca la revisión periódica. Días desde la última: {days}; "
+                   f"informes de sesión: {reports}.")
+        context = "\n".join((
+            message,
+            f"Díselo al usuario en una sola línea, en español, con los días transcurridos ({days}) y el número "
+            f"de informes ({reports}).",
+            "No empieces la revisión si el usuario no te la pide. Después, sigue con su petición.",
+            f"Cuando hagas una revisión, cambia la línea `Última revisión:` de {roadmap} a la fecha de ese día.",
+        ))
+        return {"systemMessage": message,
+                "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": context}}
+
+
+def review_start(repo, home, event):
+    """Entry point of the SessionStart hook of the periodic review."""
+    if event.get("source") not in ("startup", "resume"):
+        return None
+    return Harness(repo, home).review_notice()
 
 
 def session_start(repo, home, event):

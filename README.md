@@ -55,6 +55,7 @@ La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run
 | `"model": "opusplan"` en `settings.json` | Usa Opus en modo plan y Sonnet en el resto. |
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano, y `clean_branches.py`. |
 | `claude/hooks/update_check_hook.py` | Avisa al iniciar la sesión de las versiones sin instalar. |
+| `claude/hooks/review_reminder_hook.py` | Con vault, recuerda una vez al día que toca revisar el harness: a los 14 días de la línea `Última revisión: AAAA-MM-DD` de `Proyectos/claude-harness/Roadmap.md`, o con 10 informes de sesión desde esa fecha. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
 | `claude/hooks/main_branch_guard.py` | Te pide autorización antes de cada commit o push a `main` o `master`, salvo en el vault. Revisa los comandos de las herramientas Bash y Monitor. |
 | `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |

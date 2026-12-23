@@ -385,21 +385,21 @@ class HookInstallTest(HarnessCase):
         return [h["command"] for g in groups for h in g["hooks"]]
 
     def test_upgrade_status_and_uninstall(self):
-        from harness import CLEANUP_COMMAND, HOOK_COMMAND, UPDATE_COMMAND
+        from harness import CLEANUP_COMMAND, HOOK_COMMAND, REVIEW_COMMAND, UPDATE_COMMAND
         self.claude.mkdir()
         old = {"model": "opusplan", "hooks": {"SessionStart": [
             {"hooks": [{"type": "command", "command": HOOK_COMMAND, "timeout": 5}]}]}}
         self.settings.write_text(json.dumps(old))
         self.assertEqual(self.harness().status(), 1)
         self.install()
-        self.assertEqual(self.commands(), [HOOK_COMMAND, CLEANUP_COMMAND, UPDATE_COMMAND])
+        self.assertEqual(self.commands(), [HOOK_COMMAND, CLEANUP_COMMAND, UPDATE_COMMAND, REVIEW_COMMAND])
         backups = list((self.home / ".config" / "claude-harness" / "backups").rglob("settings.json"))
         self.assertEqual([json.loads(p.read_text()) for p in backups], [old])
         self.assertTrue((self.claude / "hooks" / "clean_branches_hook.py").is_file())
         self.assertTrue((self.claude / "skills" / "git" / "clean_branches.py").is_file())
         self.assertEqual(self.harness().status(), 0)
         self.install(())
-        self.assertEqual(self.commands(), [HOOK_COMMAND, CLEANUP_COMMAND, UPDATE_COMMAND])
+        self.assertEqual(self.commands(), [HOOK_COMMAND, CLEANUP_COMMAND, UPDATE_COMMAND, REVIEW_COMMAND])
         # The installed command works as Claude Code would run it.
         result = subprocess.run(CLEANUP_COMMAND, shell=True, env=self.env, text=True, capture_output=True,
                                 input=json.dumps({"cwd": str(self.home)}))
