@@ -266,6 +266,9 @@ class CodexReviewTest(unittest.TestCase):
         self.assertIn("You have no tools", prompt)
         self.assertNotIn("A guard blocks", prompt)
         self.assertIn("## What to look for, in this order", prompt)
+        checks = prompt.split("## What to look for, in this order")[1].split("## Findings")[0]
+        self.assertIn("Acceptance criteria listed in the pull request's description", checks)
+        self.assertIn("at least `importante`", checks)
         guidelines = prompt.split("# Global guidelines about code")[1].split("# Project rules")[0]
         for title in ("Idioma", "Commits y pull requests", "Calidad", "Seguridad"):
             self.assertIn(f"## {title}", guidelines)
