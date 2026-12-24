@@ -2,6 +2,12 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.22.0 - 2026-12-24
+
+### Novedades
+
+- Los asistentes de despliegue que Claude prepare guardan las claves de API en el llavero del sistema y no las piden en cada ejecución.
+
 ## 1.21.0 - 2026-12-24
 
 ### Novedades
