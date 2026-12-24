@@ -112,6 +112,7 @@ Claude usa `./install.sh update --approve <commit>`, que solo aplica si el remot
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano, y `clean_branches.py`. |
 | `claude/hooks/update_check_hook.py` | Avisa al iniciar la sesión de las versiones sin instalar. |
 | `claude/hooks/review_reminder_hook.py` | Con vault, recuerda una vez al día que toca revisar el harness: a los 14 días de la línea `Última revisión: AAAA-MM-DD` de `Proyectos/claude-harness/Roadmap.md`, o con 10 informes de sesión desde esa fecha. |
+| `claude/hooks/agent_lessons_hook.py` | Entrega a `coder` y `qa`, en cada lanzamiento, las lecciones aprendidas de sus fallos. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
 | `claude/hooks/main_branch_guard.py` | Te pide autorización antes de cada commit o push a `main` o `master`, salvo en el vault, y antes de las escrituras de `gh` que los cambian o les quitan la protección. Revisa los comandos de las herramientas Bash y Monitor. |
 | `claude/hooks/wait_loop_guard.py` | Bloquea los bucles que esperan a un proceso con `pgrep -f`, que pueden verse entre sí y no terminar nunca. |
@@ -146,6 +147,16 @@ Varias rutas usan el plugin [`mattpocock-skills`](https://github.com/mattpocock/
 ```
 
 Sin él, Claude lo dice y sigue con las piezas del harness.
+
+## Lecciones de los agentes
+
+`coder` y `qa` empiezan en blanco en cada lanzamiento. Cuando se confirma un fallo suyo, Claude lo anota como una lección de una frase y te avisa, sin pedir aprobación. Un hook entrega a cada agente sus lecciones en cada lanzamiento, en todos los proyectos. El harness solo trae el mecanismo: las lecciones son tuyas y nunca entran en este repositorio.
+
+- **Dónde:** `Aprendizajes/Agentes/<agente>.md` en el vault o, sin vault, `~/.config/claude-harness/agentes/<agente>.md`.
+- **Formato:** una tabla `| Lección | Ámbito | Veces | Proyectos | Estado |`. `Ámbito` es `general` o una tecnología. Solo se cargan las filas `activa`; las `reforzada` (ya cubiertas por un test, hook o norma) y `retirada`, no.
+- **Límites:** las 20 últimas lecciones activas, dentro de 4.000 caracteres.
+- **Repeticiones:** Claude propone un refuerzo, que necesita tu aprobación.
+- Una lección que solo vale para un proyecto va al `CLAUDE.md` de ese proyecto.
 
 ## Producto y diseño
 

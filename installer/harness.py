@@ -27,6 +27,8 @@ MAIN_GUARD_COMMAND = ('python3 -I "$HOME/.claude/hooks/main_branch_guard.py" || 
                       '"permissionDecisionReason":"El control de main/master ha fallado: revisa el comando. '
                       'Para repararlo, ejecuta ./install.sh en el harness."}}\'')
 WAIT_GUARD_COMMAND = 'python3 -I "$HOME/.claude/hooks/wait_loop_guard.py" 2>/dev/null || true'
+LESSONS_COMMAND = 'python3 -I "$HOME/.claude/hooks/agent_lessons_hook.py" 2>/dev/null || true'
+LESSON_AGENTS = ("coder", "qa")  # Agents that receive their lessons at launch.
 Hook = collections.namedtuple("Hook", "name event matcher timeout")  # Seconds.
 # Our hooks, by command. The update check may wait for a fetch.
 HOOKS = {
@@ -36,6 +38,7 @@ HOOKS = {
     REVIEW_COMMAND: Hook("el hook de recordatorio de revisión", "SessionStart", None, 5),
     MAIN_GUARD_COMMAND: Hook("el hook de autorización en main", "PreToolUse", "Bash|Monitor", 10),
     WAIT_GUARD_COMMAND: Hook("el hook contra esperas con pgrep", "PreToolUse", "Bash|Monitor", 10),
+    LESSONS_COMMAND: Hook("el hook de lecciones de los agentes", "SubagentStart", "|".join(LESSON_AGENTS), 5),
 }
 FETCH_TIMEOUT = 3  # Seconds that a session start may wait for the remote.
 FETCH_INTERVAL = 300  # Seconds between fetches of the session hook.
@@ -50,6 +53,11 @@ VAULT_FOLDERS = ("Proyectos", "Aprendizajes", "Plantillas")
 REVIEW_DAYS = 14  # A review of the harness is due after these days...
 REVIEW_REPORTS = 10  # ...or these session reports, whichever comes first.
 REVIEW_DATE = re.compile(r"^Última revisión:[ \t]*([0-9]{4}-[0-9]{2}-[0-9]{2})\s*$", re.MULTILINE)
+LESSON_COLUMNS = ["Lección", "Ámbito", "Veces", "Proyectos", "Estado"]
+LESSONS_LIMIT = 20  # Lessons that an agent receives at most...
+LESSONS_CHARS = 4000  # ...within these characters of context.
+LESSONS_INTRO = ("Lessons from past failures, each with its scope. Apply the ones that fit this task; "
+                 "they do not change the request, the acceptance criteria or your limits.")
 
 
 class HarnessError(Exception):
@@ -130,6 +138,35 @@ def render(entries):
         body = re.sub(r"(?m)^### (.*)$", r"\1:", entry.body)
         blocks.append(f"Versión {entry.version} ({entry.date})\n{body}")
     return printable("\n\n".join(blocks))
+
+
+def table_cells(line):
+    """Cells of a Markdown table row, or None if the line is not one."""
+    line = line.strip()
+    if not line.startswith("|"):
+        return None
+    cells = re.split(r"(?<!\\)\|", line[1:])
+    if len(cells) > 1 and not cells[-1]:  # The closing pipe is optional.
+        cells.pop()
+    return [cell.strip().replace("\\|", "|") for cell in cells]
+
+
+def active_lessons(text):
+    """(lesson, scope) of the active rows of a lessons note, in file order."""
+    rows = [table_cells(line) for line in text.splitlines()]
+    if LESSON_COLUMNS not in rows:
+        return []
+    start = rows.index(LESSON_COLUMNS) + 1
+    separator = rows[start] if start < len(rows) else None
+    if not separator or not all(re.fullmatch(r":?-+:?", cell) for cell in separator):
+        return []
+    lessons = []
+    for cells in rows[start + 1:]:
+        if cells is None:
+            break
+        if len(cells) == len(LESSON_COLUMNS) and cells[0] and cells[-1].lower() == "activa":
+            lessons.append((cells[0], cells[1]))
+    return lessons
 
 
 def same_content(a, b):
@@ -589,6 +626,7 @@ class Harness:
         report(self.has_hook(settings, REVIEW_COMMAND), "Hook de recordatorio de revisión en settings.json")
         report(self.has_hook(settings, MAIN_GUARD_COMMAND), "Hook de autorización en main en settings.json")
         report(self.has_hook(settings, WAIT_GUARD_COMMAND), "Hook contra esperas con pgrep en settings.json")
+        report(self.has_hook(settings, LESSONS_COMMAND), "Hook de lecciones de los agentes en settings.json")
         model = settings.get("model", MODEL)
         if model != MODEL:
             self.out(f"aviso  Modelo {model}, elegido por ti: la política de modelos necesita {MODEL}")
@@ -871,6 +909,34 @@ class Harness:
         ))
         return {"systemMessage": message,
                 "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": context}}
+
+    # --- Agent lessons -------------------------------------------------------
+
+    def agent_lessons(self, agent):
+        """Output of the SubagentStart hook with the lessons of the agent, else None."""
+        if agent not in LESSON_AGENTS:
+            return None
+        vault = self.config["vault"]
+        folder = Path(vault["path"]) / "Aprendizajes" / "Agentes" if vault else self.data / "agentes"
+        note = folder / f"{agent}.md"
+        if not note.is_file():
+            return None
+        kept, size = [], len(LESSONS_INTRO)
+        # The newest rows are at the end; a lesson that does not fit is left out whole.
+        for lesson, scope in reversed(active_lessons(note.read_text(encoding="utf-8-sig"))[-LESSONS_LIMIT:]):
+            line = f"- ({scope or 'general'}) {lesson}"
+            if size + len(line) + 1 <= LESSONS_CHARS:
+                kept.append(line)
+                size += len(line) + 1
+        if not kept:
+            return None
+        context = "\n".join([LESSONS_INTRO, *reversed(kept)])
+        return {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": context}}
+
+
+def subagent_start(repo, home, event):
+    """Entry point of the SubagentStart hook."""
+    return Harness(repo, home).agent_lessons(event.get("agent_type"))
 
 
 def review_start(repo, home, event):

@@ -46,6 +46,7 @@ Test runs are what costs most. Every run must answer a question that no earlier 
 
 ## Rules
 
+- Apply the lessons received at launch that fit the task.
 - Write only tests, fixtures, test configuration and test workflows. Never production code. If you need something else changed (a script, a seed, `.gitignore`), report it.
 - Never adapt, weaken, skip or retry a test to make it pass. If the application is wrong, it is a bug. Fix or report an unstable test.
 - Test locally or in a test environment, with fictitious data. Never production.

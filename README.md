@@ -112,6 +112,7 @@ Claude uses `./install.sh update --approve <commit>`, which only applies if the 
 | `claude/skills/git/` | The `/git` skill, to launch the subagent by hand, and `clean_branches.py`. |
 | `claude/hooks/update_check_hook.py` | Announces versions that are not installed when the session starts. |
 | `claude/hooks/review_reminder_hook.py` | With a vault, reminds once a day that the harness is due for review: 14 days after the date in the `Última revisión: AAAA-MM-DD` line of `Proyectos/claude-harness/Roadmap.md`, or with 10 session reports since then. |
+| `claude/hooks/agent_lessons_hook.py` | Gives `coder` and `qa`, at every launch, the lessons learned from their past failures. |
 | `claude/hooks/clean_branches_hook.py` | Cleans merged branches in the background at the start of each session. |
 | `claude/hooks/main_branch_guard.py` | Asks for your authorisation before each commit or push to `main` or `master`, except in the vault, and before the `gh` writes that change them or remove their protection. It checks the commands of the Bash and Monitor tools. |
 | `claude/hooks/wait_loop_guard.py` | Blocks loops that wait for a process with `pgrep -f`, which can see each other and never end. |
@@ -146,6 +147,16 @@ Several routes use the [`mattpocock-skills`](https://github.com/mattpocock/skill
 ```
 
 Without it, Claude says so and carries on with the harness's own pieces.
+
+## Agent lessons
+
+`coder` and `qa` start every launch blank. When a failure of theirs is confirmed, Claude records it as a one-sentence lesson and tells you, without asking for approval. A hook gives each agent its own lessons at every launch, in every project. The harness ships only the mechanism: the lessons are yours and never enter this repository.
+
+- **Where:** `Aprendizajes/Agentes/<agent>.md` in the vault or, without a vault, `~/.config/claude-harness/agentes/<agent>.md`.
+- **Format:** a table `| Lección | Ámbito | Veces | Proyectos | Estado |`. `Ámbito` is `general` or a technology. Only `activa` rows are loaded; `reforzada` (already covered by a test, hook or rule) and `retirada` are not.
+- **Limits:** the last 20 active lessons, within 4,000 characters.
+- **Repeats:** Claude proposes a reinforcement, which needs your approval.
+- A lesson that only applies to one project goes to that project's `CLAUDE.md`.
 
 ## Product and design
 
