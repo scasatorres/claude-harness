@@ -7,6 +7,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 ### Novedades
 
 - En tus proyectos, Claude mantiene el README al día con los cambios relevantes y lo escribe como un CV técnico. Si un proyecto no tiene README, lo crea.
+- En los cambios de solo documentación, Claude no ejecuta tests.
 
 ### Qué tienes que hacer
 
