@@ -3,7 +3,7 @@ tipo: pauta
 ambito: global
 estado: activa
 creado: 2026-12-22
-actualizado: 2026-12-23
+actualizado: 2026-12-24
 ---
 
 # Pautas globales
@@ -30,6 +30,8 @@ Al arrancar un proyecto, seguir este orden:
 3. Primera versión mínima que funcione.
 
 Todo proyecto tiene `CHANGELOG.md` desde el principio; si a uno existente le falta, crearlo con la primera tarea. Cada cambio que note quien lo usa añade su entrada, en el mismo pull request y en el idioma del proyecto.
+
+Si un proyecto se despliega en producción, su infraestructura se define con Terraform desde el primer despliegue (proyectos, bases de datos, variables de entorno), sin crear a mano en los paneles lo que Terraform pueda gestionar. El estado y los secretos no van al repositorio. Aplicar cambios sigue requiriendo permiso (sección 10).
 
 Si hay un vault configurado, seguir además las «Pautas del vault».
 

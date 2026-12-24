@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.20.0 - 2026-12-24
+
+### Mejoras
+
+- Los proyectos que se despliegan en producción definen su infraestructura con Terraform desde el principio, para poder repetirla o moverla a otro proveedor.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.19.0 - 2026-12-24
 
 ### Correcciones
