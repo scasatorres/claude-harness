@@ -2,6 +2,25 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.21.0 - 2026-12-24
+
+### Novedades
+
+- En todos tus proyectos, los cambios llegan a `main` solo con un pull request fusionado, salvo que autorices la operación, sea el vault o el proyecto tenga su propia excepción escrita. Al arrancar un proyecto, Claude te pregunta si la quiere.
+- Claude te pide autorización antes de quitar la protección de una rama, fusionar o escribir en `main` a través de la API de GitHub, borrar un repositorio o cambiar su visibilidad o su rama por defecto.
+- Los repositorios nuevos de GitHub se crean con la rama principal protegida. En el plan gratuito solo es posible en los públicos.
+- El harness tiene licencia MIT: puedes hacer un fork y usarlo.
+
+### Mejoras
+
+- El push automático del vault rechaza los pushes forzados y el borrado de `main`.
+- Las pautas ya no permiten en general los commits directos cuando solo cambian las pautas: es una excepción propia del repositorio del harness.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+- Los repositorios que ya existen no cambian: protege su rama principal si lo necesitas.
+
 ## 1.20.0 - 2026-12-24
 
 ### Mejoras

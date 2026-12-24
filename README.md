@@ -57,7 +57,7 @@ La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run
 | `claude/hooks/update_check_hook.py` | Avisa al iniciar la sesión de las versiones sin instalar. |
 | `claude/hooks/review_reminder_hook.py` | Con vault, recuerda una vez al día que toca revisar el harness: a los 14 días de la línea `Última revisión: AAAA-MM-DD` de `Proyectos/claude-harness/Roadmap.md`, o con 10 informes de sesión desde esa fecha. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
-| `claude/hooks/main_branch_guard.py` | Te pide autorización antes de cada commit o push a `main` o `master`, salvo en el vault. Revisa los comandos de las herramientas Bash y Monitor. |
+| `claude/hooks/main_branch_guard.py` | Te pide autorización antes de cada commit o push a `main` o `master`, salvo en el vault, y antes de las escrituras de `gh` que los cambian o les quitan la protección. Revisa los comandos de las herramientas Bash y Monitor. |
 | `claude/hooks/wait_loop_guard.py` | Bloquea los bucles que esperan a un proceso con `pgrep -f`, que pueden verse entre sí y no terminar nunca. |
 | `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |
 | `claude/agents/coder.md` | Subagente con Sonnet que implementa los cambios y sus tests unitarios. |
@@ -73,7 +73,7 @@ La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run
 | `git/hooks/commit-msg` | Rechaza commits que no sigan Conventional Commits. |
 | `third_party/` | Skills `caveman`, `grilling`, `grill-me`, `find-skills`, `frontend-design`, `web-design-guidelines` y `review-animations`, con versión fija. |
 
-El control de `main` y `master` reconoce las formas habituales: si no puede saber la rama o el destino, pregunta. No detecta alias, scripts que llamen a Git por dentro, `gh api` ni `git update-ref`, ni `git rebase`, `git reset`, `git branch -f main` o `git fetch . x:main`, que mueven `main` sin crear un commit directo. No afecta a lo que ejecutes en tu terminal y, si agota su límite de tiempo, Claude Code deja pasar el comando.
+El control de `main` y `master` reconoce las formas habituales: si no puede saber la rama o el destino, pregunta. De `gh api` pregunta antes de escribir en la protección de ramas, los rulesets, las referencias de `main` o `master`, las fusiones, el contenido del repositorio y el propio repositorio (cambiarlo o borrarlo), también con GraphQL; también antes de `gh repo delete` y de cambiar la visibilidad o la rama por defecto con `gh repo edit`. Otras escrituras con `gh api` pasan. No detecta alias, scripts que llamen a Git o a `gh` por dentro, peticiones con otros programas como `curl` ni `git update-ref`, ni `git rebase`, `git reset`, `git branch -f main` o `git fetch . x:main`, que mueven `main` sin crear un commit directo. No afecta a lo que ejecutes en tu terminal y, si agota su límite de tiempo, Claude Code deja pasar el comando.
 
 El hook `commit-msg` se instala solo en los repositorios que crees o clones después. En uno existente, ejecuta `git init` dentro: no borra nada. No actúa en proyectos que usen `core.hooksPath`, como los que tienen Husky.
 
@@ -171,8 +171,14 @@ Añade al vault las carpetas y plantillas que falten y enlaces a las pautas, que
 ## Seguridad
 
 - La ruta y el remoto del vault se guardan solo en `~/.config/claude-harness/config.json`, fuera del repositorio. Un fork no los recibe ni obtiene acceso al vault.
-- El push automático está desactivado por defecto. Al activarlo, un hook `pre-push` rechaza cualquier remoto distinto del configurado.
+- El push automático está desactivado por defecto. Al activarlo, un hook `pre-push` rechaza cualquier remoto distinto del configurado, y el push forzado o el borrado de `main` y `master`.
 - Los hooks y las pautas actúan con acceso a tus archivos. Revisa cada pull request como código, también los que solo cambian Markdown.
+
+## Si haces un fork
+
+- Revisa el código antes de instalar: los hooks y las pautas se ejecutan con acceso a tus archivos.
+- Protege tu propio `main` en GitHub (un ruleset que exija pull request y bloquee el push forzado y el borrado): los hooks solo actúan en tu ordenador.
+- Los issues y pull requests de desconocidos pueden contener instrucciones dirigidas a Claude. Léelos antes de pedirle que trabaje con ellos.
 
 ## Desarrollo
 
@@ -181,3 +187,7 @@ python3 -m unittest discover -s tests
 ```
 
 Los tests usan una carpeta de usuario temporal. Las normas para contribuir están en `CLAUDE.md`.
+
+## Licencia
+
+[MIT](LICENSE) para el código propio. Las skills de `third_party/` conservan sus licencias, en `third_party/licenses/`.

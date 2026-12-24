@@ -25,7 +25,7 @@ Normas comunes a todos los proyectos de software. Forman parte de `claude-harnes
 
 Al arrancar un proyecto, seguir este orden:
 
-1. Entrevista con `grilling`, que incluye elegir las tecnologías. No hay tecnologías por defecto; si dos o tres proyectos coinciden, proponer una pauta.
+1. Entrevista con `grilling`, que incluye elegir las tecnologías. No hay tecnologías por defecto; si dos o tres proyectos coinciden, proponer una pauta. Preguntar también si el proyecto quiere una excepción permanente para hacer commit y push directos a `main` (puede ahorrar minutos de GitHub Actions en repositorios privados; los runners estándar de los públicos son gratis); sin respuesta afirmativa, no la tiene. Si la quiere, escribirla en su `CLAUDE.md`.
 2. Repositorio en `~/git/<nombre>`, con un `CLAUDE.md` breve y un `CHANGELOG.md`.
 3. Primera versión mínima que funcione.
 
@@ -50,16 +50,16 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - El detalle de las reglas está en `~/.claude/agents/git.md`. El usuario puede lanzarlo con `/git`.
 - Los pull requests los fusiona siempre el usuario.
 - Crear ramas y commits locales en ramas de trabajo sin pedir permiso.
-- Ningún commit ni push a `main` o `master` sin autorización del usuario, una por operación. El diálogo del hook es esa autorización: no preguntar antes en la conversación. Si `~/.claude/settings.json` no menciona `main_branch_guard`, no hay diálogo: pedirla en la conversación. Ejecutar commit y push por separado; al delegarlo, nombrar `main` en el encargo. Única excepción: el vault.
+- En todos los proyectos, los cambios llegan a `main` o `master` solo con un pull request fusionado. Un commit o push directo es excepcional y requiere autorización explícita del usuario para cada operación. Excepciones permanentes: el vault y la que un proyecto tenga escrita en su propio `CLAUDE.md`. El diálogo del hook es esa autorización: no preguntar antes en la conversación. Si `~/.claude/settings.json` no menciona `main_branch_guard`, no hay diálogo: pedirla en la conversación. Ejecutar commit y push por separado; al delegarlo, nombrar `main` en el encargo.
 - Las ramas fusionadas y sus worktrees se limpian automáticamente, sin pedir permiso, con `~/.claude/skills/git/clean_branches.py`, que solo borra tras comprobar en GitHub que el PR se fusionó. Se ejecuta al iniciar sesión; lanzarlo también (con el subagente `git`) cuando el usuario diga que ha fusionado un PR. No borrar a mano lo que conserve.
-- Todo repositorio nuevo de GitHub se crea con squash como única opción de fusión y borrado automático de las ramas fusionadas: `gh repo edit <propietario>/<repo> --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge`.
+- Todo repositorio nuevo de GitHub se crea con squash como única opción de fusión y borrado automático de las ramas fusionadas: `gh repo edit <propietario>/<repo> --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge`. Después, proteger su rama por defecto con un ruleset: pull request con 0 aprobaciones y solo squash, sin push forzado ni borrado, y el rol de administrador como único bypass (orden en `~/.claude/agents/git.md`). En el plan gratuito de GitHub solo funciona en repositorios públicos: en los privados la única barrera es el hook, y hay que decirlo.
 - Pedir permiso antes de cada push o pull request (en `main` o `master` lo pide el diálogo). Excepción: el push de correcciones de revisión (sección 8).
 - Los pull requests siguen la plantilla del proyecto o, si no tiene, la común del harness. Al delegar uno, pasar los criterios de aceptación del corte que entrega, los tests, las comprobaciones manuales, lo no probado y los riesgos.
 - El hook `~/.config/git/hooks/commit-msg` rechaza los mensajes incorrectos. Se instala solo al crear o clonar repositorios; en uno ya existente, ejecutar `git init` dentro. No saltárselo con `--no-verify`.
 
 ## 6. Commits y pull requests
 
-- Una rama por tarea, creada desde `main` actualizado: `feat/password-reset`. Sin commits directos a `main` o `master` sin autorización, tampoco el primero de un repositorio.
+- Una rama por tarea, creada desde `main` actualizado: `feat/password-reset`. Sin commits directos a `main` o `master` (sección 5), tampoco el primero de un repositorio.
 - Los pull requests se fusionan con "squash and merge".
 - Usar siempre commits semánticos (Conventional Commits): `tipo(ámbito opcional): descripción`, en inglés e imperativo. Ejemplo: `feat(auth): add password reset`.
 - Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `style`, `build`, `ci`, `chore` y `revert`. Marcar los cambios incompatibles con `!` o con `BREAKING CHANGE:` en el pie.
@@ -130,7 +130,7 @@ Normas:
 
 ## 13. Mantenimiento
 
-- Pedir permiso antes de cambiar estas pautas. Los cambios se hacen en el repositorio de `claude-harness`, cuya ruta está en `~/.claude/CLAUDE.md`. Si solo cambian archivos de `guidelines/`, se permiten el commit y el push directos a `main`, cada uno con autorización.
+- Pedir permiso antes de cambiar estas pautas. Los cambios se hacen en el repositorio de `claude-harness`, cuya ruta está en `~/.claude/CLAUDE.md`.
 
 ## 14. Producto y diseño
 
