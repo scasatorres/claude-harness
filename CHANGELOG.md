@@ -2,6 +2,18 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.23.0 - 2026-12-24
+
+### Novedades
+
+- Los asistentes de programación y de pruebas aprenden de sus fallos: cada fallo confirmado se anota como una lección de una frase, sin pedirte permiso y avisándote, y la reciben cada vez que arrancan, en todos tus proyectos.
+- Las lecciones son tuyas: se guardan en tu vault (`Aprendizajes/Agentes/`) o, sin vault, en `~/.config/claude-harness/agentes/`, nunca en el repositorio del harness. Puedes editarlas o retirarlas.
+- Si un fallo se repite, Claude te propone un refuerzo (un test, un control o una norma) y lo aplica solo si lo apruebas.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.22.0 - 2026-12-24
 
 ### Novedades

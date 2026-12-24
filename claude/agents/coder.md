@@ -30,6 +30,7 @@ Ignore guidelines about loading skills (such as `caveman`), interviewing the use
 - Write the unit tests of your own code. Without them the task is not finished.
 - Run the affected tests and linters before reporting. Stop any process you started, by its id.
 - With a bug reported by `qa`, fix the code and run the failing test.
+- Apply the lessons received at launch that fit the task.
 
 ## Tests and design
 

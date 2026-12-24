@@ -8,6 +8,7 @@ Instalador y configuración global de Claude Code. Lee `README.md` para la estru
 - **Datos personales:** nada de rutas, usuarios, remotos ni datos del vault. Eso va en `~/.config/claude-harness/`. Los tests lo comprueban.
 - **Tests:** `python3 -m unittest discover -s tests`. Usan una carpeta de usuario temporal; nunca ejecutes el instalador contra la real para probar.
 - **Compatibilidad:** Python 3.9, sin dependencias, macOS y Linux.
+- **Hooks que leen comandos:** parten del análisis de shell de `claude/hooks/role_guard.py`, no de expresiones regulares nuevas.
 - **`third_party/`:** no se edita. Consulta `third_party/README.md` para actualizar.
 - Si hay un vault configurado, la ficha está en `Proyectos/claude-harness/Ficha.md`.
 
