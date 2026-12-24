@@ -35,6 +35,14 @@ class WaitLoopGuardTest(unittest.TestCase):
             "while pgrep \\\n  -f server; do sleep 1; done",
             "echo don\\'t; while pgrep -f x; do sleep 1; done; echo it\\'s",
             'while [ -n "$(pgrep -f "my server")" ]; do sleep 1; done',
+            'while [ "$(pgrep -cf server)" -gt 0 ]; do sleep 1; done',
+            "while pgrep -Af server; do sleep 1; done",
+            "# wait \\\nwhile pgrep -f x; do sleep 1; done",
+            "cat <<'EOF'\nends with \\\nEOF\nwhile pgrep -f x; do sleep 1; done",
+            "while pgrep -u $((UID)) -f server; do sleep 1; done",
+            'while [ -n "`pgrep -f x`" ]; do sleep 1; done',
+            "((n = 1<<2))\nwhile pgrep -f x; do sleep 1; done",
+            "cat <<<word\nwhile pgrep -f x; do sleep 1; done",
         ):
             with self.subTest(command=command):
                 self.assertTrue(denied(command))
@@ -60,6 +68,8 @@ class WaitLoopGuardTest(unittest.TestCase):
             'git commit -m "docs: $(date +%F); while pgrep -f x; do never"',
             'echo "\\$(x); while pgrep -f y; do :"',
             "while pgrep -ustaff node; do sleep 1; done",
+            '''echo "$(grep -c 'x; while pgrep -f y' log)"''',
+            "cat <<-EOF\n\twhile pgrep -f x; do sleep 1; done\n\tEOF\nls",
         ):
             with self.subTest(command=command):
                 self.assertFalse(denied(command))
