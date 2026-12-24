@@ -87,7 +87,7 @@ A row picks or reorders routes: it never drops tests, review or an approval, wha
 `coder` and `qa` receive at every launch the `activa` rows of their note: `Aprendizajes/Agentes/<agent>.md` in the vault, or `~/.config/claude-harness/agentes/<agent>.md` without a vault. You write them, the agents do not.
 
 - **When:** on confirming a failure, record it before relaunching the agent. No approval needed; tell the user in one line.
-- **Whose:** only for code or tests that `coder` or `qa` produced; a failure in code written in the main session or by a third party gets no lesson. What `qa` finds is `coder`'s. What review, CI or the user finds is `coder`'s, and also `qa`'s if a test from the criteria would have caught it. A flawed or unstable test is `qa`'s. Something the criteria did not ask for is the plan's failure: it goes to the session report.
+- **Whose:** only for code or tests that `coder` or `qa` produced; a failure in code written in the main session or by a third party gets no lesson. What `qa` finds is `coder`'s. What review, CI or the user finds is `coder`'s, and also `qa`'s if a test from the criteria would have caught it. What `designer` finds comparing with the mockup is judged the same way. A flawed or unstable test is `qa`'s. Something the criteria did not ask for is the plan's failure: it goes to the session report.
 - **What:** the behaviour that avoids it, in one sentence of at most 170 characters (more than 4,000 in total are not loaded), with any `|` written as `\|`, without the story. `Ámbito` is `general` or a technology (`Playwright`). Extend a similar row (`Veces`, `Proyectos`) before adding one at the end; at most 20 `activa` per agent, merging or setting `retirada` at the limit.
 - **Only one project:** it goes to that project's `CLAUDE.md`, on the task branch, so it enters that pull request (open or still to open), instead of the note. Create that branch if the user's own task has none yet; in someone else's repository, tell the user instead.
 - **Repeat:** the failure happened with its lesson loaded, or `coder.md` or `qa.md` already said it. At the first repeat, propose a reinforcement: a test, hook or linter if it is mechanical, a rule in the agent definition if it needs judgement. It needs the user's approval; once in place, set the row to `reforzada`. A rule already in the definition stays out of the note.
@@ -106,7 +106,7 @@ Columns `Fecha | Proyecto | PR | coder | qa | Origen`:
 - `Origen`: `anotada`; `reconstruida` only for rows rebuilt from past sessions.
 
 - **When:** as the last review round ends, or on opening the pull request if it gets no review. A defect found later, merged or not, updates the row of its pull request.
-- **What counts:** confirmed defects, attributed as in «Whose» above, whether or not they earn a lesson. A defect seen in several rounds counts once; a new one brought by a fix counts too. Rate those `qa` or CI find on the reviewer's scale.
+- **What counts:** confirmed defects, attributed as in «Whose» above, whether or not they earn a lesson. A defect seen in several rounds counts once; a new one brought by a fix counts too. Rate those `qa` or CI find on the reviewer's scale. Of `designer`'s differences, a serious one is `importante`; a minor one is `menor` only if the user has it fixed, and otherwise is no defect.
 - Write every such pull request, the clean ones too: a missing row reads as unknown, not as zero.
 
 A missing note starts from `Plantillas/Defectos.md` in the vault, or without a vault from that header and its separator row.
