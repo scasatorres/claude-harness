@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.19.0 - 2026-12-24
+
+### Correcciones
+
+- Claude ya no puede dejar un agente abierto esperando a un proceso con un bucle que nunca termina: el bucle se bloquea antes de ejecutarse.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.18.0 - 2026-12-23
 
 ### Mejoras

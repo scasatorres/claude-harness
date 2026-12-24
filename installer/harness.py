@@ -26,6 +26,7 @@ MAIN_GUARD_COMMAND = ('python3 -I "$HOME/.claude/hooks/main_branch_guard.py" || 
                       '\'{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask",'
                       '"permissionDecisionReason":"El control de main/master ha fallado: revisa el comando. '
                       'Para repararlo, ejecuta ./install.sh en el harness."}}\'')
+WAIT_GUARD_COMMAND = 'python3 -I "$HOME/.claude/hooks/wait_loop_guard.py" 2>/dev/null || true'
 Hook = collections.namedtuple("Hook", "name event matcher timeout")  # Seconds.
 # Our hooks, by command. The update check may wait for a fetch.
 HOOKS = {
@@ -34,6 +35,7 @@ HOOKS = {
     UPDATE_COMMAND: Hook("el hook de aviso de actualizaciones", "SessionStart", None, 8),
     REVIEW_COMMAND: Hook("el hook de recordatorio de revisión", "SessionStart", None, 5),
     MAIN_GUARD_COMMAND: Hook("el hook de autorización en main", "PreToolUse", "Bash|Monitor", 10),
+    WAIT_GUARD_COMMAND: Hook("el hook contra esperas con pgrep", "PreToolUse", "Bash|Monitor", 10),
 }
 FETCH_TIMEOUT = 3  # Seconds that a session start may wait for the remote.
 FETCH_INTERVAL = 300  # Seconds between fetches of the session hook.
@@ -586,6 +588,7 @@ class Harness:
         report(self.has_hook(settings, UPDATE_COMMAND), "Hook de aviso de actualizaciones en settings.json")
         report(self.has_hook(settings, REVIEW_COMMAND), "Hook de recordatorio de revisión en settings.json")
         report(self.has_hook(settings, MAIN_GUARD_COMMAND), "Hook de autorización en main en settings.json")
+        report(self.has_hook(settings, WAIT_GUARD_COMMAND), "Hook contra esperas con pgrep en settings.json")
         model = settings.get("model", MODEL)
         if model != MODEL:
             self.out(f"aviso  Modelo {model}, elegido por ti: la política de modelos necesita {MODEL}")
