@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.23.0 - 2026-12-24
+
+### Novedades
+
+- En todos tus proyectos, Claude mantiene el README al día con los cambios relevantes y lo escribe como un CV técnico. Si un proyecto no tiene README, lo crea.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.22.0 - 2026-12-24
 
 ### Novedades
