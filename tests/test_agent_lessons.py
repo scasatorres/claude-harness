@@ -143,7 +143,7 @@ class TextsTest(unittest.TestCase):
 
     def test_the_rules_say_who_when_whose_and_repeats(self):
         rules = self.read("claude", "skills", "router", "SKILL.md").split("### Agent lessons")[1]
-        for pattern in (r"You write them, the agents do not", r"before relaunching", r"what `qa` finds is `coder`'s",
+        for pattern in (r"You write them, the agents do not", r"before relaunching", r"What `qa` finds is `coder`'s", r"gets no lesson",
                         r"review, CI or the user", r"first repeat", r"user's approval", r"`reforzada`"):
             with self.subTest(pattern=pattern):
                 self.assertRegex(rules, pattern)
