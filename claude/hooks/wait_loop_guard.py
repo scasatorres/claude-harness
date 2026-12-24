@@ -13,6 +13,8 @@ CONDITION = re.compile(r"(?:^|[;&|(){}\n]|\b(?:do|then|else)\s)\s*(?:while|until
 PGREP = re.compile(r"\bpgrep\b([^;|&)\n]*)")
 # `f` alone or grouped. After a letter that takes a value (`-ustaff`) the rest is that value.
 FULL = re.compile(r"(?<!\S)(?:-[^-\sdFgGPstuU]*f\S*|--full)(?!\S)")
+PLAIN_QUOTE = re.compile(r"[^']*'")
+ESCAPED_QUOTE = re.compile(r"(?:\\.|[^'\\])*'", re.S)
 # A heredoc delimiter, plain, quoted or escaped. Not a number: `1<<2` is arithmetic.
 DELIMITER = re.compile(r"""-?[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([^\s\d;&|<>()'"\\][^\s;&|<>()'"\\]*))""")
 REASON = (
@@ -39,12 +41,13 @@ def _quoted(text, i):
 
 def _after_heredocs(text, i, delimiters):
     """Where the code resumes after the bodies that start at `i`."""
-    for delimiter in delimiters:
+    for delimiter, tabbed in delimiters:
         while i < len(text):
             end = text.find("\n", i)
             end = len(text) if end < 0 else end
             line, i = text[i:end], end + 1
-            if line.strip() == delimiter:
+            # Only `<<-` lets the closing line be indented, and only with tabs.
+            if (line.lstrip("\t") if tabbed else line) == delimiter:
                 break
     return i
 
@@ -58,9 +61,10 @@ def _code(text, i=0, closer=None):
             out.append(" " if text.startswith("\\\n", i) else "_")
             i += 2
         elif char == "'":
-            end = text.find("'", i + 1)
+            # In `$'...'` a backslash escapes, the quote included.
+            match = (ESCAPED_QUOTE if i and text[i - 1] == "$" else PLAIN_QUOTE).match(text, i + 1)
             out.append("_")
-            i = len(text) if end < 0 else end + 1
+            i = match.end() if match else len(text)
         elif char == '"':
             commands, i = _quoted(text, i + 1)
             out.append(commands)
@@ -71,11 +75,13 @@ def _code(text, i=0, closer=None):
             out.append("<<<")
             i += 3
         elif text.startswith("<<", i) and (match := DELIMITER.match(text, i + 2)):
-            heredocs.append(next(group for group in match.groups() if group is not None))
+            delimiter = next(group for group in match.groups() if group is not None)
+            heredocs.append((delimiter, text.startswith("-", i + 2)))
             i = match.end()
         elif text.startswith("$((", i):
-            _, i = _code(text, i + 2, ")")
-            out.append("_")
+            # Arithmetic is data, unless a command inside it looks for processes.
+            inner, i = _code(text, i + 2, ")")
+            out.append(f"$({inner})" if "pgrep" in inner else "_")
         elif text.startswith("$(", i) or char in "(`":
             opening = 2 if char == "$" else 1
             inner, i = _code(text, i + opening, "`" if char == "`" else ")")

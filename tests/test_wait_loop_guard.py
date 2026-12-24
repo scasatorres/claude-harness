@@ -43,6 +43,8 @@ class WaitLoopGuardTest(unittest.TestCase):
             'while [ -n "`pgrep -f x`" ]; do sleep 1; done',
             "((n = 1<<2))\nwhile pgrep -f x; do sleep 1; done",
             "cat <<<word\nwhile pgrep -f x; do sleep 1; done",
+            "while [ $(( $(pgrep -f server | wc -l) )) -gt 0 ]; do sleep 1; done",
+            "echo $'it\\'s'; while pgrep -f x; do sleep 1; done",
         ):
             with self.subTest(command=command):
                 self.assertTrue(denied(command))
@@ -70,6 +72,7 @@ class WaitLoopGuardTest(unittest.TestCase):
             "while pgrep -ustaff node; do sleep 1; done",
             '''echo "$(grep -c 'x; while pgrep -f y' log)"''',
             "cat <<-EOF\n\twhile pgrep -f x; do sleep 1; done\n\tEOF\nls",
+            "cat <<EOF\n  EOF\nwhile pgrep -f x; do :; done\nEOF",
         ):
             with self.subTest(command=command):
                 self.assertFalse(denied(command))
