@@ -142,6 +142,32 @@ def fed_arguments(before, args):
     return args, True
 
 
+def closing(text, start, quoted):
+    """Index of the parenthesis that closes a `$(` whose content starts at `start`, skipping quoted ones.
+
+    `quoted` matches a substitution inside double quotes, as `strip_data` does: it
+    may still hold a heredoc, whose quotes are not quotes.
+    """
+    depth, quote, index = 1, None, start
+    while index < len(text):
+        char = text[index]
+        if char == "\\" and quote != "'":
+            index += 2
+            continue
+        if quote == '"' and text.startswith("$(", index):  # It has its own quotes.
+            index = quoted(text, index + 2)
+        elif quote:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char in "()":
+            depth += 1 if char == "(" else -1
+            if not depth:
+                return index
+        index += 1
+    raise ValueError("unterminated command substitution")
+
+
 def api_request(args):
     """The positional words and the (option, value) pairs of a `gh api` call."""
     positional, found, index = [], [], 0
@@ -578,10 +604,7 @@ class Analyzer:
         while args and args[0].startswith("-"):
             args = args[2:] if args[0] in ("-R", "--repo") else args[1:]
         words = [a for i, a in enumerate(args) if not a.startswith("-") and args[i - 1:i] not in (["-R"], ["--repo"])]
-        if words[:2] == ["pr", "merge"] and "--help" not in args:
-            self.protect(lambda state: self.describe("fusión de un pull request (gh pr merge)", state),
-                         states, "gh pr merge")
-        elif words[:2] == ["pr", "checkout"]:
+        if words[:2] == ["pr", "checkout"]:
             return lambda state: None
         return None
 
@@ -597,7 +620,7 @@ class Analyzer:
         seen, states = self.walk(command, states)
         for inner in nested:
             self.run(inner, seen)
-        self.gh_calls(command)
+        self.gh_calls(command, seen)
         return seen, states
 
     # --- gh calls --------------------------------------------------------------
@@ -616,7 +639,12 @@ class Analyzer:
                 continue
             if quote != "'" and (text.startswith("$(", index) or char == "`"):
                 start = index + (2 if char == "$" else 1)
-                end = self.shell.closing(text, start) if char == "$" else text.index("`", start)
+                if char == "`":
+                    end = text.index("`", start)
+                elif quote:
+                    end = self.shell.closing(text, start)
+                else:
+                    end = closing(text, start, self.shell.closing)
                 if not quote:  # The quoted ones are already analysed apart.
                     inners.append(text[start:end])
                 kept.append("$_")
@@ -630,8 +658,8 @@ class Analyzer:
             index += 1
         return "".join(kept), inners
 
-    def gh_calls(self, command):
-        """Record the protected gh calls that do not depend on the folder or the branch."""
+    def gh_calls(self, command, states):
+        """Record the protected gh calls, read whole even with an unquoted substitution."""
         collapsed, inners = self.collapse(command)
         for tokens in self.shell.segments(collapsed):
             words = self.shell.command_words(tokens)
@@ -639,13 +667,13 @@ class Analyzer:
             for index in range(len(words) if wrapped else 1):
                 program = os.path.basename(words[index]) if words else ""
                 if program == "gh":
-                    self.gh_call(words[:index], words[index + 1:])
+                    self.gh_call(words[:index], words[index + 1:], states)
                 if program in ("gh", "git", "eval", *self.shell.SHELLS):
                     break
         for inner in inners:
-            self.gh_calls(inner)
+            self.gh_calls(inner, states)
 
-    def gh_call(self, before, args):
+    def gh_call(self, before, args, states):
         args, appended = fed_arguments(before, args)
         while args and args[0].startswith("-"):
             args = args[2:] if args[0] in ("-R", "--repo") else args[1:]
@@ -659,6 +687,10 @@ class Analyzer:
                       else api_write(args[args.index("api") + 1:]))
             if reason:
                 self.operations.append(reason)
+        elif words[:2] == ["pr", "merge"]:
+            # The first state: the folder only names the repository in the message.
+            self.protect(lambda state: self.describe("fusión de un pull request (gh pr merge)", state),
+                         states[:1], "gh pr merge")
         elif words[:2] == ["repo", "delete"]:
             self.operations.append("borrado de un repositorio (gh repo delete)")
         elif words[:2] == ["repo", "edit"]:

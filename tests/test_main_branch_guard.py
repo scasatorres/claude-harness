@@ -276,6 +276,26 @@ class GhTest(GuardCase):
         ))
         self.expect(None, ["gh repo edit o/r --homepage=$URL"])
 
+    def test_a_quoted_parenthesis_does_not_end_a_substitution(self):
+        self.expect(None, (
+            'n=$(grep -c ")" notes.txt); git push origin feat/x', "n=$(grep -c ')' notes.txt); gh pr view 1",
+            'n=$(echo "a)b" \\)); gh api repos/o/r',
+        ), cwd=self.feat)
+        self.expect("deny", ['gh pr merge 1; gh pr merge 2; echo $(grep -c ")" f)'], cwd=self.feat)
+        self.expect("ask", ['echo $(echo ")"; gh api -X PUT repos/o/r/pulls/1/merge)'], cwd=self.feat)
+
+    def test_a_heredoc_in_a_substitution_is_not_read_as_quotes(self):
+        message = "\"$(cat <<'EOF'\nfeat: don't break\nEOF\n)\""
+        self.expect(None, (f"git commit -m {message}", f"OUT=$(git commit -m {message})"), cwd=self.feat)
+
+    def test_a_merge_after_a_substituted_repository_asks(self):
+        self.expect("ask", (
+            "gh -R $(cat repo) pr merge 1", "gh --repo $(cat repo) pr merge 1", "gh -R `cat repo` pr merge 1",
+            "gh pr -R $(cat repo) merge 1", 'gh -R "$(cat repo)" pr merge 1',
+        ))
+        self.expect("deny", ["gh -R $(cat repo) pr merge 1; gh pr merge 2"])
+        self.expect(None, ["gh -R $(cat repo) pr view 1"])
+
     def test_several_writes_are_denied(self):
         self.expect("deny", [
             "gh api -X DELETE repos/o/r/rulesets/1 && gh api -X PUT repos/o/r/pulls/1/merge"])
