@@ -14,7 +14,8 @@ Limits: the usual spellings only. An alias, a script that runs Git or gh, a
 request with another program (curl) or `git update-ref` are not detected. Of
 `gh api`, only the writes listed above: others, such as setting a secret or
 triggering a workflow, pass. A GraphQL query is
-recognised by the names of its mutations. When the branch, the destination or
+recognised by the names of its mutations. A substitution inside a word of a read
+is taken as part of that word, although unquoted its output could add options. When the branch, the destination or
 the request cannot be worked out, it asks.
 """
 import sys
@@ -116,6 +117,31 @@ def dynamic(word):
     return "$" in word or "`" in word or bool(BRACES.search(word))
 
 
+def fed_arguments(before, args):
+    """The arguments after xargs or parallel, and whether it appends more.
+
+    Where it replaces a mark instead, the mark becomes `$_`, an unknown value.
+    """
+    names = [os.path.basename(word) for word in before]
+    start = next((i for i, name in enumerate(names) if name in ("xargs", "parallel")), None)
+    if start is None:
+        return args, False
+    options = before[start + 1:]
+    mark = "{}" if names[start] == "parallel" else None
+    for index, option in enumerate(options):
+        if option in ("-I", "-J"):
+            mark = "".join(options[index + 1:index + 2])
+        elif option.startswith(("-I", "-J")):
+            mark = option[2:]
+        elif option in ("-i", "--replace"):
+            mark = "{}"
+        elif option.startswith("--replace="):
+            mark = option.partition("=")[2]
+    if mark and any(mark in arg for arg in args):
+        return [arg.replace(mark, "$_") for arg in args], False
+    return args, True
+
+
 def api_request(args):
     """The positional words and the (option, value) pairs of a `gh api` call."""
     positional, found, index = [], [], 0
@@ -163,7 +189,9 @@ def api_write(args):
     method = methods[-1].upper() if methods else "POST" if fields or from_file else "GET"
     endpoint = positional[0] if positional else ""
     unclear = "una llamada a gh api que no se puede comprobar"
-    if len(positional) > 1 and any(map(dynamic, positional)) or endpoint.startswith(("$", "`")):
+    hidden_option = any(a.startswith("--") and dynamic(a.partition("=")[0]) or re.match(r"-i*[$`]", a)
+                        for a in args)
+    if hidden_option or len(positional) > 1 and any(map(dynamic, positional)) or endpoint.startswith(("$", "`")):
         return unclear  # The variable may add any option.
     path = re.sub(r"^[a-z]+://[^/]+/", "", endpoint, flags=re.I).partition("?")[0]
     parts = [part for part in unquote(path).split("/") if part not in ("", ".")]
@@ -182,7 +210,7 @@ def api_write(args):
     if (lower[:1], len(lower)) in ((["repos"], 3), (["repositories"], 2)):
         return what  # The repository itself: PATCH changes it, DELETE removes it.
     rest = lower[3:] if lower[:1] == ["repos"] else lower[2:] if lower[:1] == ["repositories"] else []
-    if rest[:1] in (["rulesets"], ["contents"]) or rest in (["merges"], ["merge-upstream"]):
+    if rest[:1] in (["rulesets"], ["contents"]) or rest in (["merges"], ["merge-upstream"], ["transfer"]):
         return what
     if rest[:1] == ["branches"] and ("protection" in rest or rest[-1] == "rename"):
         return what
@@ -546,27 +574,11 @@ class Analyzer:
             result.append((folder, {**switched, key: branch}))
         return merged(result)
 
-    def gh(self, args, states, appended=False):
+    def gh(self, args, states):
         while args and args[0].startswith("-"):
             args = args[2:] if args[0] in ("-R", "--repo") else args[1:]
         words = [a for i, a in enumerate(args) if not a.startswith("-") and args[i - 1:i] not in (["-R"], ["--repo"])]
-        if "--help" not in args and (words[:1] and dynamic(words[0])
-                                     or words[:1] in (["repo"], ["pr"]) and words[1:] and dynamic(words[1])):
-            self.operations.append("orden de gh que viene de una variable y no se puede comprobar")
-        elif words[:1] == ["api"]:
-            reason = None
-            if "--help" not in args:
-                reason = ("llamada a gh api que xargs completa y no se puede comprobar" if appended
-                          else api_write(args[args.index("api") + 1:]))
-            if reason:
-                self.operations.append(reason)
-        elif words[:2] == ["repo", "delete"] and "--help" not in args:
-            self.operations.append("borrado de un repositorio (gh repo delete)")
-        elif words[:2] == ["repo", "edit"] and "--help" not in args:
-            if (appended or any(a.partition("=")[0] in ("--visibility", "--default-branch") for a in args)
-                    or len(words) > 3 and any(map(dynamic, words[2:]))):
-                self.operations.append("cambio de visibilidad o de rama por defecto (gh repo edit)")
-        elif words[:2] == ["pr", "merge"] and "--help" not in args:
+        if words[:2] == ["pr", "merge"] and "--help" not in args:
             self.protect(lambda state: self.describe("fusión de un pull request (gh pr merge)", state),
                          states, "gh pr merge")
         elif words[:2] == ["pr", "checkout"]:
@@ -585,7 +597,77 @@ class Analyzer:
         seen, states = self.walk(command, states)
         for inner in nested:
             self.run(inner, seen)
+        self.gh_calls(command)
         return seen, states
+
+    # --- gh calls --------------------------------------------------------------
+
+    def collapse(self, text):
+        """`text` with `$_` for each substitution, and the commands of the unquoted ones.
+
+        The walk splits a call at an unquoted substitution: this keeps it whole.
+        """
+        kept, inners, quote, index = [], [], None, 0
+        while index < len(text):
+            char = text[index]
+            if char == "\\" and quote != "'":
+                kept.append(text[index:index + 2])
+                index += 2
+                continue
+            if quote != "'" and (text.startswith("$(", index) or char == "`"):
+                start = index + (2 if char == "$" else 1)
+                end = self.shell.closing(text, start) if char == "$" else text.index("`", start)
+                if not quote:  # The quoted ones are already analysed apart.
+                    inners.append(text[start:end])
+                kept.append("$_")
+                index = end + 1
+                continue
+            if char == quote:
+                quote = None
+            elif not quote and char in "'\"":
+                quote = char
+            kept.append(char)
+            index += 1
+        return "".join(kept), inners
+
+    def gh_calls(self, command):
+        """Record the protected gh calls that do not depend on the folder or the branch."""
+        collapsed, inners = self.collapse(command)
+        for tokens in self.shell.segments(collapsed):
+            words = self.shell.command_words(tokens)
+            wrapped = words and os.path.basename(words[0]) in self.shell.WRAPPERS
+            for index in range(len(words) if wrapped else 1):
+                program = os.path.basename(words[index]) if words else ""
+                if program == "gh":
+                    self.gh_call(words[:index], words[index + 1:])
+                if program in ("gh", "git", "eval", *self.shell.SHELLS):
+                    break
+        for inner in inners:
+            self.gh_calls(inner)
+
+    def gh_call(self, before, args):
+        args, appended = fed_arguments(before, args)
+        while args and args[0].startswith("-"):
+            args = args[2:] if args[0] in ("-R", "--repo") else args[1:]
+        words = [a for i, a in enumerate(args) if not a.startswith("-") and args[i - 1:i] not in (["-R"], ["--repo"])]
+        if "--help" in args:
+            return
+        if words[:1] and dynamic(words[0]) or words[:1] in (["repo"], ["pr"]) and words[1:] and dynamic(words[1]):
+            self.operations.append("orden de gh que viene de una variable y no se puede comprobar")
+        elif words[:1] == ["api"]:
+            reason = ("llamada a gh api que xargs completa y no se puede comprobar" if appended
+                      else api_write(args[args.index("api") + 1:]))
+            if reason:
+                self.operations.append(reason)
+        elif words[:2] == ["repo", "delete"]:
+            self.operations.append("borrado de un repositorio (gh repo delete)")
+        elif words[:2] == ["repo", "edit"]:
+            # A word that is, or may become, one of the two options.
+            if appended or any(a.partition("=")[0] in ("--visibility", "--default-branch")
+                               or a.startswith(("$", "`")) or BRACES.search(a)
+                               or a.startswith("-") and dynamic(a.partition("=")[0])
+                               for a in args[args.index("edit") + 1:]):
+                self.operations.append("cambio de visibilidad o de rama por defecto (gh repo edit)")
 
     def walk(self, command, states):
         seen = states
@@ -607,7 +689,6 @@ class Analyzer:
                 if tokens[0] in ("export", "declare", "typeset") or all("=" in t for t in tokens):
                     states = [(None, switched) for _, switched in states]
             words = self.shell.command_words(tokens)
-            recorded = len(self.operations)  # To record a call cut by a substitution only once.
             if words[:1] in (["builtin"], ["command"]) and words[1:2] in (["cd"], ["pushd"]):
                 words = words[1:]
             if substituted and words and words[0] in ("push", *COMMITS):
@@ -636,14 +717,10 @@ class Analyzer:
                 states, fallback = merged(states, fallback), []
             for char in separator:
                 if char == "(":
-                    if words and words[-1].endswith("$") and len(self.operations) == recorded:
-                        self.cut_gh_call(words)
                     stack.append((states, fallback, words == ["$"]))
                     fallback = []
                 elif char == "`":
                     if backticks is None:
-                        if len(self.operations) == recorded:
-                            self.cut_gh_call(words)
                         backticks = not words
                         if words[-1:] == ["git"]:
                             self.operations.append("orden de Git que viene de una sustitución")
@@ -657,15 +734,6 @@ class Analyzer:
             previous = separator
         return seen, states
 
-    def cut_gh_call(self, words):
-        """An unquoted substitution splits the call: what follows it would not be read."""
-        for index, word in enumerate(words):
-            after = words[index + 1:]
-            # `gh api ...`, or the substitution names the subcommand itself.
-            if os.path.basename(word) == "gh" and (after[:1] == ["api"] or after in ([], ["repo"], ["pr"])):
-                self.operations.append("orden de gh que viene de una sustitución y no se puede comprobar")
-                return
-
     def command(self, words, states, unknown):
         """Check one simple command. Returns the states after it and whether it may change them."""
         wrapped = os.path.basename(words[0]) in self.shell.WRAPPERS
@@ -677,11 +745,11 @@ class Analyzer:
         for index in range(len(words) if wrapped else 1):
             program, rest = os.path.basename(words[index]), words[index + 1:]
             elsewhere = unknown or bool({"-C", "--chdir", "-execdir"} & set(words[:index]))
-            appended = bool({"xargs", "parallel"} & {os.path.basename(w) for w in words[:index]})
             if program == "git":
+                appended = bool({"xargs", "parallel"} & {os.path.basename(w) for w in words[:index]})
                 change = self.git(rest, states, elsewhere, appended)
             elif program == "gh":
-                change = self.gh(rest, states, appended)
+                change = self.gh(rest, states)
             elif program == "eval":
                 after = self.run(" ".join(rest), states)[1]
                 return after, after != states

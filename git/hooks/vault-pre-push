@@ -23,7 +23,8 @@ if not allowed or url != allowed:
 # One line per ref: <local ref> <local sha> <remote ref> <remote sha>. A sha of zeros is a missing ref.
 for line in sys.stdin.read().splitlines():
     try:
-        _, local, ref, remote = line.split()
+        # The first field is what was typed, and may hold spaces.
+        _, local, ref, remote = line.rsplit(" ", 3)
     except ValueError:
         sys.exit(f"Push rechazado: no se entiende lo que envía Git ({line!r}).")
     if ref not in ("refs/heads/main", "refs/heads/master"):

@@ -376,6 +376,12 @@ class VaultTest(HarnessCase):
         self.git("commit", "-q", "--amend", "--allow-empty", "-m", "docs: again", cwd=vault)
         self.git("push", "-q", "--force", "origin", "feat/x", cwd=vault)
 
+    def test_auto_push_accepts_a_source_written_with_spaces(self):
+        vault = self.make_repo("vault")
+        self.install(("y",), vault=str(vault), auto_push=True)
+        self.git("commit", "-q", "--allow-empty", "-m", "docs: one two", cwd=vault)
+        self.git("push", "-q", "origin", "HEAD^{/one two}:refs/heads/main", cwd=vault)
+
     def test_auto_push_rejects_main_when_ancestry_is_unknown(self):
         vault = self.make_repo("vault")
         self.install(("y",), vault=str(vault), auto_push=True)

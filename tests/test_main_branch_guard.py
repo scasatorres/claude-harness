@@ -251,6 +251,31 @@ class GhTest(GuardCase):
         self.expect("deny", [
             "gh api -X PUT repos/o/r/merges -f sha=$(gh api -X PUT repos/o/r/pulls/1/merge)"])
 
+    def test_reads_with_a_substitution_pass(self):
+        read = "gh api repos/o/r/commits/$(git rev-parse HEAD)/check-runs"
+        self.expect(None, (
+            read, f"{read}; {read}", "gh api repos/o/r/commits/`git rev-parse HEAD`/check-runs",
+            'gh api "repos/o/r/commits/$(git rev-parse HEAD)/check-runs"', f"OUT=$({read})",
+            "gh api repos/o/r/pulls --jq $(cat filter)", "echo 1 | xargs -I{} gh api repos/o/r/pulls/{}",
+            "echo 1 | xargs -I N gh api repos/o/r/pulls/N",
+        ))
+        self.expect("ask", (
+            "gh api repos/o/r/pulls/$(cat n) -X PUT", "gh api repos/o/r $(cat flags)", "gh api $(cat url)",
+            "gh api -X $(cat method) repos/o/r/issues", "gh api graphql -f query=$(cat q)",
+            "gh api repos/o/r/merges -f base=$(cat base)", "echo 1 | xargs -I{} gh api -X PUT repos/o/r/pulls/{}/merge",
+            "echo -XDELETE | xargs -I{} gh api repos/o/r {}", "echo x | xargs gh api repos/o/r",
+        ))
+
+    def test_transferring_the_repository_asks(self):
+        self.expect("ask", ["gh api -X POST repos/o/r/transfer -f new_owner=x"])
+
+    def test_a_variable_that_may_be_an_option_of_repo_edit_asks(self):
+        self.expect("ask", (
+            "V=--visibility=public; gh repo edit $V", "gh repo edit $(cat flags)", "gh repo edit `cat flags`",
+            "gh repo edit o/r --$NAME public",
+        ))
+        self.expect(None, ["gh repo edit o/r --homepage=$URL"])
+
     def test_several_writes_are_denied(self):
         self.expect("deny", [
             "gh api -X DELETE repos/o/r/rulesets/1 && gh api -X PUT repos/o/r/pulls/1/merge"])
