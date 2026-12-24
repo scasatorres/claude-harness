@@ -58,6 +58,7 @@ La instalación solo muestra un resumen de los cambios; `--verbose` y `--dry-run
 | `claude/hooks/review_reminder_hook.py` | Con vault, recuerda una vez al día que toca revisar el harness: a los 14 días de la línea `Última revisión: AAAA-MM-DD` de `Proyectos/claude-harness/Roadmap.md`, o con 10 informes de sesión desde esa fecha. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
 | `claude/hooks/main_branch_guard.py` | Te pide autorización antes de cada commit o push a `main` o `master`, salvo en el vault. Revisa los comandos de las herramientas Bash y Monitor. |
+| `claude/hooks/wait_loop_guard.py` | Bloquea los bucles que esperan a un proceso con `pgrep -f`, que pueden verse entre sí y no terminar nunca. |
 | `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |
 | `claude/agents/coder.md` | Subagente con Sonnet que implementa los cambios y sus tests unitarios. |
 | `claude/agents/qa.md` | Subagente con Sonnet que escribe y ejecuta los demás tests, sin tocar el código de producción. |

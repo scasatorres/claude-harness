@@ -275,7 +275,8 @@ class InstallTest(GuardCase):
         self.assertEqual(self.groups()[0], foreign)
         self.assertEqual(self.ours(), [{"matcher": "Bash|Monitor", "hooks": [
             {"type": "command", "command": module.MAIN_GUARD_COMMAND, "timeout": 10}]}])
-        self.assertEqual(len(self.groups()), 2)
+        added = [h for h in module.HOOKS.values() if h.event == "PreToolUse"]
+        self.assertEqual(len(self.groups()), 1 + len(added))
         self.assertEqual(self.harness().status(), 0)
         self.harness(("y",)).uninstall()
         self.assertEqual(self.groups(), [foreign])
@@ -287,7 +288,16 @@ class InstallTest(GuardCase):
         self.settings.write_text(json.dumps(settings))
         self.assertEqual(self.harness().status(), 1)
         self.install(())
-        self.assertEqual([g["matcher"] for g in self.groups()], ["Bash|Monitor"])
+        self.assertEqual([g["matcher"] for g in self.ours()], ["Bash|Monitor"])
+        self.assertNotIn("Edit", [g["matcher"] for g in self.groups()])
+
+    def test_the_installed_wait_loop_guard_denies(self):
+        self.install()
+        payload = {"tool_name": "Bash", "tool_input": {"command": "while pgrep -f x; do sleep 1; done"}}
+        result = subprocess.run(module.WAIT_GUARD_COMMAND, shell=True, env=self.env, text=True,
+                                capture_output=True, input=json.dumps(payload))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
 
     def test_the_installed_command_runs_and_asks_if_the_script_fails(self):
         self.install()
