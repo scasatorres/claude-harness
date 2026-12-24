@@ -102,7 +102,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Una tarea está terminada cuando pasan los tests y se ha comprobado que el cambio funciona.
 - Escribir tests para la lógica importante, sin exigir un porcentaje de cobertura.
 - Ejecutar solo los tests que el cambio puede romper. Si no cambia nada que un test o el programa lea, no ejecutar tests. La batería completa, cuando cambie código.
-- Si el cambio es solo de documentación (README, `CHANGELOG.md`, notas, `CLAUDE.md` o pautas), no ejecutar ningún test, aunque alguno lea esos archivos. Tampoco tras fusionar `main` o resolver conflictos, si lo que aporta la rama sigue siendo solo documentación: basta la CI del pull request.
+- Si el cambio es solo de documentación (README, `CHANGELOG.md`, notas, `CLAUDE.md` o pautas; las skills y los agentes no cuentan), no ejecutar ningún test, aunque alguno lea esos archivos. Tampoco tras fusionar `main` o resolver conflictos, si lo que aporta la rama sigue siendo solo documentación: basta la CI del pull request.
 
 ## 10. Pedir permiso antes de
 
