@@ -151,6 +151,14 @@ class TextsTest(unittest.TestCase):
             self.assertIn("Apply the lessons received at launch", self.read("claude", "agents", f"{agent}.md"))
         self.assertIn("«Agent lessons»", self.read("claude", "skills", "pr-review", "SKILL.md"))
 
+    def test_the_defect_log_template_has_the_columns_of_the_rule(self):
+        rules = self.read("claude", "skills", "router", "SKILL.md").split("### Defect log")[1]
+        columns = "| Fecha | Proyecto | PR | coder | qa | Origen |"
+        self.assertIn(f"`{columns.strip('| ')}`", rules)
+        template = self.read("vault-templates", "Defectos.md")
+        self.assertTrue(template.endswith(columns + "\n" + "| --- " * 6 + "|\n"))
+        self.assertIn("«Defect log»", self.read("claude", "skills", "pr-review", "SKILL.md"))
+
 
 if __name__ == "__main__":
     unittest.main()
