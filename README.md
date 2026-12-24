@@ -158,6 +158,15 @@ Without it, Claude says so and carries on with the harness's own pieces.
 - **Repeats:** Claude proposes a reinforcement, which needs your approval.
 - A lesson that only applies to one project goes to that project's `CLAUDE.md`.
 
+## Agent defects
+
+To see whether `coder` and `qa` improve over time, Claude writes one row per pull request they worked on, with figures only, without asking for approval.
+
+- **Where:** `Aprendizajes/Agentes/Defectos.md` in the vault or, without a vault, `~/.config/claude-harness/agentes/Defectos.md`. It never enters this repository.
+- **Format:** a table `| Fecha | Proyecto | PR | coder | qa | Origen |`. Each agent's cell holds its blocking, important and minor defects (`0/2/1`); `—` means it did not work on that pull request.
+- **What counts:** every confirmed defect in the code it wrote; for `qa`, those it let through that a test from the acceptance criteria would have caught, and its flawed tests.
+- **Zeros are written:** a clean pull request has its row, so a missing row means unknown.
+
 ## Product and design
 
 1. When you ask for product ideas (or with `/pm`), Claude does not need you to give it a problem: it starts from `PRODUCT.md` (which says whether the project is personal or for others) and the ideas already recorded. It researches up to five and presents them all scored: value (1 to 5), effort (S, M, L) and confidence (Alta, Media, Baja, that is high, medium, low; it is not a probability).
