@@ -15,6 +15,7 @@ El harness habla con su usuario en español: las pautas, los mensajes del instal
 - **Un flujo de revisión con segunda opinión.** Los pull requests los revisa OpenAI Codex, ejecutado sin herramientas, o un subagente de Claude en solo lectura cuando Codex no puede. El usuario fusiona.
 - **Seguridad desde el diseño.** Consentimiento por proyecto antes de enviar código a OpenAI, detección de secretos en el diff, textos del pull request marcados como datos no fiables y actualizaciones que solo se aplican al commit que el usuario aprobó.
 - **Tests y CI.** Batería de `unittest` de la biblioteca estándar, con tests de aceptación y de actualización, ejecutada contra una carpeta de usuario temporal en Ubuntu y macOS. La CI exige además una versión en el changelog para los cambios que nota el usuario. Las actions van fijadas por commit, con permisos de solo lectura.
+- **Documentación viva.** Una pauta, no un hook, pide a Claude que el README de cada proyecto tuyo esté escrito como un CV técnico y se actualice con cada cambio relevante.
 - **Un instalador que se puede ejecutar sin miedo.** Idempotente, con `--dry-run`, copias de seguridad y `uninstall`. Python 3.9, sin dependencias.
 
 ## Arquitectura

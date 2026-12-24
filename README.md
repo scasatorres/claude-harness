@@ -15,6 +15,7 @@ The harness talks to its user in Spanish: the guidelines, the installer messages
 - **A review flow with a second opinion.** Pull requests are reviewed by OpenAI Codex, run with no tools, or by a read-only Claude subagent when Codex cannot. The user merges.
 - **Security thinking.** Consent per project before code is sent to OpenAI, secret detection on the diff, pull request text marked as untrusted data, and updates that are applied only for the commit the user approved.
 - **Tests and CI.** Standard-library `unittest` suite, including acceptance and upgrade tests, run against a temporary home folder on Ubuntu and macOS. CI also requires a changelog version for user-visible changes. Actions are pinned by commit, with read-only permissions.
+- **Living documentation.** A guideline, not a hook, asks Claude to keep each of your projects' README written as a technical CV and updated with every relevant change.
 - **An installer that is safe to run.** Idempotent, with `--dry-run`, backups and `uninstall`. Python 3.9, no dependencies.
 
 ## Architecture
