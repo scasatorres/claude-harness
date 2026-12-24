@@ -11,7 +11,7 @@ El harness habla con su usuario en español: las pautas, los mensajes del instal
 ## Qué demuestra técnicamente
 
 - **Hooks como barreras.** Hooks en Python examinan las llamadas a herramientas antes de ejecutarlas: preguntan antes de un commit o push a `main`, limitan lo que cada subagente puede ejecutar o editar y mantienen al revisor de reserva en solo lectura. Sus límites conocidos están escritos.
-- **Subagentes con un modelo elegido para cada trabajo.** Haiku para Git, Sonnet para código, tests, diseño, investigación y revisión, Opus solo en modo plan. Cada subagente tiene sus instrucciones y, donde importa, herramientas limitadas o un control.
+- **Subagentes con un modelo elegido para cada trabajo.** Haiku para Git, Sonnet para código, tests, diseño, investigación y revisión, Opus para planificar y, fuera de ahí, solo con tu permiso. Cada subagente tiene sus instrucciones y, donde importa, herramientas limitadas o un control.
 - **Un flujo de revisión con segunda opinión.** Los pull requests los revisa OpenAI Codex, ejecutado sin herramientas, o un subagente de Claude en solo lectura cuando Codex no puede. El usuario fusiona.
 - **Seguridad desde el diseño.** Consentimiento por proyecto antes de enviar código a OpenAI, detección de secretos en el diff, textos del pull request marcados como datos no fiables y actualizaciones que solo se aplican al commit que el usuario aprobó.
 - **Tests y CI.** Batería de `unittest` de la biblioteca estándar, con tests de aceptación y de actualización, ejecutada contra una carpeta de usuario temporal en Ubuntu y macOS. La CI exige además una versión en el changelog para los cambios que nota el usuario. Las actions van fijadas por commit, con permisos de solo lectura.
@@ -51,11 +51,11 @@ Es la ruta de una funcionalidad. Los arreglos pequeños se hacen directamente, s
 | El instalador enlaza al repositorio en lugar de copiar. | Lo que editas y versionas es lo que se ejecuta. |
 | `./install.sh update` en lugar de `git pull`. | Con enlaces, `git pull` activa código nuevo antes de que nadie lo lea. `update` muestra el changelog, ofrece el diff y pregunta. |
 | El texto de una actualización pendiente no entra en el contexto de Claude. | Aún no está aprobado, así que no debe poder dar instrucciones al asistente. |
-| El revisor es, cuando se puede, un modelo distinto del autor, y no recibe explicaciones suyas. | El mismo modelo que escribió el código no debería juzgarlo. |
+| El revisor es, cuando se puede, un modelo distinto del autor, y no recibe nada de su conversación: solo el pull request, cuya descripción se trata como dato no fiable. | El mismo modelo que escribió el código no debería juzgarlo. |
 | `qa` escribe los tests a partir de los criterios de aceptación antes de leer la implementación. | Lo esperado sale del requisito, no de lo que hace el código. |
 | Los subagentes que no necesitan de antemano el `CLAUDE.md` del proyecto no lo cargan. | Menos contexto por lanzamiento; los que lo necesitan lo leen ellos. |
 | El modelo más sencillo que pueda hacer bien la tarea. | Coste. Opus nunca asume una tarea sin preguntar. |
-| Los ajustes personales viven en `~/.config/claude-harness/`. | Un fork no recibe rutas, remotos ni acceso al vault. Un test busca datos personales en el repositorio. |
+| Los ajustes personales viven en `~/.config/claude-harness/`. | Un fork no recibe rutas, remotos ni acceso al vault. Un test comprueba que no se cuelen rutas de carpetas personales, remotos del vault ni el usuario propietario. |
 
 ## Requisitos
 

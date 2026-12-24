@@ -11,7 +11,7 @@ The harness talks to its user in Spanish: the guidelines, the installer messages
 ## What it shows technically
 
 - **Hooks as guardrails.** Python hooks inspect tool calls before they run: they ask before a commit or push to `main`, limit what each subagent may run or edit, and keep the fallback reviewer read-only. Their known limits are written down.
-- **Subagents with a model chosen per job.** Haiku for Git, Sonnet for code, tests, design, research and review, Opus only in plan mode. Each subagent has its own instructions and, where it matters, a restricted tool set or a guard.
+- **Subagents with a model chosen per job.** Haiku for Git, Sonnet for code, tests, design, research and review, Opus for planning, and elsewhere only with your permission. Each subagent has its own instructions and, where it matters, a restricted tool set or a guard.
 - **A review flow with a second opinion.** Pull requests are reviewed by OpenAI Codex, run with no tools, or by a read-only Claude subagent when Codex cannot. The user merges.
 - **Security thinking.** Consent per project before code is sent to OpenAI, secret detection on the diff, pull request text marked as untrusted data, and updates that are applied only for the commit the user approved.
 - **Tests and CI.** Standard-library `unittest` suite, including acceptance and upgrade tests, run against a temporary home folder on Ubuntu and macOS. CI also requires a changelog version for user-visible changes. Actions are pinned by commit, with read-only permissions.
@@ -51,11 +51,11 @@ This is the route of a feature. Small fixes are done directly, without plan mode
 | The installer links to the repository instead of copying. | What you edit and version is what runs. |
 | `./install.sh update` instead of `git pull`. | With links, `git pull` activates new code before anyone reads it. `update` shows the changelog, offers the diff and asks. |
 | The text of a pending update is not put into Claude's context. | It is not approved yet, so it must not be able to instruct the assistant. |
-| The reviewer is, when possible, a different model from the author, and gets no explanation from them. | The same model that wrote the code should not judge it. |
+| The reviewer is, when possible, a different model from the author, and receives nothing from their conversation: only the pull request, whose description is treated as untrusted data. | The same model that wrote the code should not judge it. |
 | `qa` writes tests from the acceptance criteria before reading the implementation. | Expected results come from the requirement, not from what the code does. |
 | Subagents that do not need the project's `CLAUDE.md` in advance skip it. | Less context per launch; those that need it read it themselves. |
 | The simplest model that can do the task well. | Cost. Opus never takes over a task without asking. |
-| Personal settings live in `~/.config/claude-harness/`. | A fork gets no paths, remotes or vault access. A test checks the repository for personal data. |
+| Personal settings live in `~/.config/claude-harness/`. | A fork gets no paths, remotes or vault access. A test checks that no home-folder paths, vault remotes or the owner's user name slip into the code. |
 
 ## Requirements
 
