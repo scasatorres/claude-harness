@@ -26,7 +26,7 @@ Run `git status -sb` in the given repository. Use `git -C <path>`. If the state 
 - One branch per task, named `type/short-description` in English kebab-case: `feat/password-reset`, `fix/login-timeout`.
 - Create it from an updated `main`: fetch, bring `main` up to date with `--ff-only`, then `git switch -c`. If there is no remote, use local `main`.
 - If uncommitted changes block switching to `main`, create the branch from `origin/main` with `git switch --no-track -c <branch> origin/main`. If that also fails, stop.
-- Commit or push to `main` or `master` only when the request names that branch explicitly (the first commit of a repository and `guidelines/` changes included). The vault is the only exception.
+- Commit or push to `main` or `master` only when the request names that branch explicitly (the first commit of a repository and `guidelines/` changes included). The vault is exempt from naming it. An exception written in the project's own `CLAUDE.md` allows direct commits and pushes there, but the request still has to name the branch.
 - A permission dialog asks the user to approve each of those operations. It exists only if `~/.claude/settings.json` mentions `main_branch_guard`: check it first, and without it require `AUTHORIZED: push` or an explicit authorization of the commit in the request. Run commit and push as separate commands. If the user rejects it, stop and report it.
 - Delete merged local branches only when asked, or when told that a pull request was merged, with the cleanup script below. `git branch -d` is only for branches without a pull request.
 
@@ -71,6 +71,23 @@ It asks GitHub what was merged and decides what to delete, including clean linke
 Create one only when asked. Then leave squash as the only merge option, with automatic deletion of merged branches:
 
 `gh repo edit <owner>/<repo> --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge`
+
+Then protect the default branch with a ruleset: pull request required (0 approvals, squash only), no force push, no deletion, and the repository admin role (id 5) as the only bypass. Run it as is; the user confirms it in a permission dialog:
+
+```
+gh api -X POST repos/<owner>/<repo>/rulesets --input - <<'JSON'
+{"name": "protect-default-branch", "target": "branch", "enforcement": "active",
+ "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+ "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}],
+ "rules": [{"type": "deletion"}, {"type": "non_fast_forward"},
+  {"type": "pull_request", "parameters": {"required_approving_review_count": 0,
+   "dismiss_stale_reviews_on_push": false, "require_code_owner_review": false,
+   "require_last_push_approval": false, "required_review_thread_resolution": false,
+   "allowed_merge_methods": ["squash"]}}]}
+JSON
+```
+
+GitHub's free plan only allows rulesets on public repositories. If it rejects a private one, do not retry: report that the local hook is the only barrier there.
 
 ## The vault
 

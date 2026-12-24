@@ -353,6 +353,48 @@ class VaultTest(HarnessCase):
         self.install((), auto_push=False)
         self.assertFalse(os.path.lexists(vault / ".git" / "hooks" / "pre-push"))
 
+    def test_auto_push_never_rewrites_or_deletes_main(self):
+        vault = self.make_repo("vault")
+        self.install(("y",), vault=str(vault), auto_push=True)
+        for branch in ("main", "master"):
+            with self.subTest(branch=branch):
+                self.git("switch", "-q", "-C", branch, cwd=vault)
+                self.git("commit", "-q", "--allow-empty", "-m", "docs: one", cwd=vault)
+                self.git("push", "-q", "origin", branch, cwd=vault)  # New branch.
+                self.git("commit", "-q", "--allow-empty", "-m", "docs: two", cwd=vault)
+                self.git("push", "-q", "origin", branch, cwd=vault)  # Fast-forward.
+                pushed = self.git("rev-parse", "HEAD", cwd=vault).stdout
+                self.git("commit", "-q", "--amend", "--allow-empty", "-m", "docs: other", cwd=vault)
+                for args in (("--force", "origin", branch), ("origin", f":{branch}")):
+                    result = self.git("push", *args, cwd=vault, check=False)
+                    self.assertNotEqual(result.returncode, 0, args)
+                    self.assertIn("Push rechazado", result.stderr)
+                remote = self.git("rev-parse", branch, cwd=self.root / "vault.git").stdout
+                self.assertEqual(remote, pushed)
+        self.git("switch", "-q", "-c", "feat/x", cwd=vault)
+        self.git("push", "-q", "origin", "feat/x", cwd=vault)
+        self.git("commit", "-q", "--amend", "--allow-empty", "-m", "docs: again", cwd=vault)
+        self.git("push", "-q", "--force", "origin", "feat/x", cwd=vault)
+
+    def test_auto_push_accepts_a_source_written_with_spaces(self):
+        vault = self.make_repo("vault")
+        self.install(("y",), vault=str(vault), auto_push=True)
+        self.git("commit", "-q", "--allow-empty", "-m", "docs: one two", cwd=vault)
+        self.git("push", "-q", "origin", "HEAD^{/one two}:refs/heads/main", cwd=vault)
+
+    def test_auto_push_rejects_main_when_ancestry_is_unknown(self):
+        vault = self.make_repo("vault")
+        self.install(("y",), vault=str(vault), auto_push=True)
+        self.git("commit", "-q", "--allow-empty", "-m", "docs: one", cwd=vault)
+        hook = vault / ".git" / "hooks" / "pre-push"
+        head = self.git("rev-parse", "HEAD", cwd=vault).stdout.strip()
+        remote = str(self.root / "vault.git")
+        for line in (f"refs/heads/main {head} refs/heads/main {'1' * 40}\n", "garbage\n"):
+            result = subprocess.run([str(hook), "origin", remote], cwd=vault, env=self.env, input=line,
+                                    text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0, line)
+            self.assertIn("Push rechazado", result.stderr)
+
     def test_auto_push_refuses_unsafe_vaults(self):
         plain = self.root / "plain"
         plain.mkdir()

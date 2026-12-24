@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""Allow pushes from the vault only to the remote configured in claude-harness."""
+"""Allow pushes from the vault only to the remote configured in claude-harness.
+
+main and master may only move forward: no forced push and no deletion.
+"""
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -15,3 +19,21 @@ url = sys.argv[2] if len(sys.argv) > 2 else ""
 if not allowed or url != allowed:
     sys.exit("Push rechazado: el remoto no es el configurado para este vault.\n"
              "Si el cambio es tuyo, ejecuta de nuevo ./install.sh --vault-auto-push.")
+
+# One line per ref: <local ref> <local sha> <remote ref> <remote sha>. A sha of zeros is a missing ref.
+for line in sys.stdin.read().splitlines():
+    try:
+        # The first field is what was typed, and may hold spaces.
+        _, local, ref, remote = line.rsplit(" ", 3)
+    except ValueError:
+        sys.exit(f"Push rechazado: no se entiende lo que envía Git ({line!r}).")
+    if ref not in ("refs/heads/main", "refs/heads/master"):
+        continue
+    branch = ref.rpartition("/")[2]
+    if not local.strip("0"):
+        sys.exit(f"Push rechazado: borra la rama {branch}.")
+    # Fails too when the remote commit is not here: then it cannot be checked.
+    if remote.strip("0") and subprocess.run(["git", "--no-replace-objects", "merge-base", "--is-ancestor",
+                                             remote, local], capture_output=True).returncode != 0:
+        sys.exit(f"Push rechazado: no es un avance directo de {branch} (push forzado, o faltan commits "
+                 "del remoto: haz git pull).")

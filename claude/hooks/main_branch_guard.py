@@ -1,13 +1,22 @@
-"""PreToolUse guard for every session: commits and pushes to main or master need the user.
+"""PreToolUse guard for every session: changes to main or master need the user.
+
+Commits and pushes, `gh pr merge`, `gh api` calls that write to branch
+protection, rulesets, the refs of main or master, merges, pull request merges,
+repository contents, the repository itself or those GraphQL mutations, and
+`gh repo delete` or `gh repo edit` with --visibility or --default-branch.
 
 Reads the hook payload on stdin and prints a permission decision: `ask` for one
 protected operation, `deny` for several in one command, nothing otherwise. A
 protected operation that cannot be analysed is asked about, never let through.
 The automatic commit and push of the configured vault are exempt.
 
-Limits: the usual spellings only. An alias, a script that runs Git, `gh api` or
-`git update-ref` are not detected. When the branch or the destination cannot be
-worked out, it asks.
+Limits: the usual spellings only. An alias, a script that runs Git or gh, a
+request with another program (curl) or `git update-ref` are not detected. Of
+`gh api`, only the writes listed above: others, such as setting a secret or
+triggering a workflow, pass. A GraphQL query is
+recognised by the names of its mutations. A substitution inside a word of a read
+is taken as part of that word, although unquoted its output could add options. When the branch, the destination or
+the request cannot be worked out, it asks.
 """
 import sys
 
@@ -28,12 +37,22 @@ import re
 import subprocess
 import time
 from pathlib import Path
+from urllib.parse import unquote
 
 PROTECTED = ("main", "master")
 # Subcommands that create commits on the current branch.
 COMMITS = ("commit", "cherry-pick", "revert", "am", "merge", "pull")
 MENTIONS = re.compile(
-    r"\bgit\b.*\b(?:commit|push|merge|pull|cherry-pick|revert|am)\b|\bgh\b.*\bpr\b.*\bmerge\b", re.S)
+    r"\bgit\b.*\b(?:commit|push|merge|pull|cherry-pick|revert|am)\b"
+    r"|\bgh\b.*(?:\bpr\b.*\bmerge\b|\bapi\b|\brepo\b.*\b(?:edit|delete)\b)", re.S)
+# Options of `gh api` that take a value, by their short letter.
+API_SHORT = {"X": "--method", "f": "--raw-field", "F": "--field", "H": "--header", "q": "--jq",
+             "t": "--template", "p": "--preview"}
+API_VALUES = {*API_SHORT.values(), "--input", "--hostname", "--cache"}
+# GraphQL mutations that change a branch, merge or change what protects one.
+MUTATIONS = re.compile(
+    r"\b(?:(?:create|update|delete)(?:BranchProtectionRule|RepositoryRuleset)|createRef|updateRefs?|deleteRef"
+    r"|mergePullRequest|mergeBranch|createCommitOnBranch|enablePullRequestAutoMerge|enqueuePullRequest)\b")
 # Long and short options whose value is the next word: it is data, not an option.
 VALUES = {"commit": ({"--message", "--file", "--author", "--date", "--template", "--trailer",
                       "--reuse-message", "--reedit-message", "--fixup", "--squash"}, "mFCct"),
@@ -91,6 +110,147 @@ def options(sub, args):
         else:
             rest.append(arg)
     return found, rest
+
+
+def dynamic(word):
+    """Whether the shell may change the word, so its value is not known."""
+    return "$" in word or "`" in word or bool(BRACES.search(word))
+
+
+def fed_arguments(before, args):
+    """The arguments after xargs or parallel, and whether it appends more.
+
+    Where it replaces a mark instead, the mark becomes `$_`, an unknown value.
+    """
+    names = [os.path.basename(word) for word in before]
+    start = next((i for i, name in enumerate(names) if name in ("xargs", "parallel")), None)
+    if start is None:
+        return args, False
+    options = before[start + 1:]
+    mark = "{}" if names[start] == "parallel" else None
+    for index, option in enumerate(options):
+        if option in ("-I", "-J"):
+            mark = "".join(options[index + 1:index + 2])
+        elif option.startswith(("-I", "-J")):
+            mark = option[2:]
+        elif option in ("-i", "--replace"):
+            mark = "{}"
+        elif option.startswith("--replace="):
+            mark = option.partition("=")[2]
+    if mark and any(mark in arg for arg in args):
+        return [arg.replace(mark, "$_") for arg in args], False
+    return args, True
+
+
+def closing(text, start, quoted):
+    """Index of the parenthesis that closes a `$(` whose content starts at `start`, skipping quoted ones.
+
+    `quoted` matches a substitution inside double quotes, as `strip_data` does: it
+    may still hold a heredoc, whose quotes are not quotes.
+    """
+    depth, quote, index = 1, None, start
+    while index < len(text):
+        char = text[index]
+        if char == "\\" and quote != "'":
+            index += 2
+            continue
+        if quote == '"' and text.startswith("$(", index):  # It has its own quotes.
+            index = quoted(text, index + 2)
+        elif quote:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char in "()":
+            depth += 1 if char == "(" else -1
+            if not depth:
+                return index
+        index += 1
+    raise ValueError("unterminated command substitution")
+
+
+def api_request(args):
+    """The positional words and the (option, value) pairs of a `gh api` call."""
+    positional, found, index = [], [], 0
+    while index < len(args):
+        arg = args[index]
+        index += 1
+        if arg.startswith("--"):
+            name, equals, value = arg.partition("=")
+        elif arg.startswith("-") and len(arg) > 1:
+            body = arg[1:].lstrip("i")  # `-i` takes no value and may lead a cluster.
+            name = API_SHORT.get(body[:1])
+            if not name:
+                continue
+            value = body[1:]
+            equals, value = value[:1] == "=" or bool(value), value[1:] if value[:1] == "=" else value
+        else:
+            positional.append(arg)
+            continue
+        if name in API_VALUES and not equals:
+            value, index = "".join(args[index:index + 1]), index + 1
+        found.append((name, value))
+    return positional, found
+
+
+def graphql_writes(fields, from_file):
+    """Whether a GraphQL request may run one of the MUTATIONS."""
+    queries = [(name, value.partition("=")[2]) for name, value in fields if value.startswith("query=")]
+    if from_file:
+        return True
+    for name, query in queries:
+        # `$name` is a GraphQL variable; these other forms come from the shell.
+        if query.startswith("$") or "$(" in query or "${" in query or "`" in query:
+            return True
+        if (name == "--field" and query.startswith("@")) or MUTATIONS.search(query):
+            return True
+    return False
+
+
+def api_write(args):
+    """What a `gh api` call may change that needs the user, or None."""
+    positional, found = api_request(args)
+    fields = [(name, value) for name, value in found if name in ("--field", "--raw-field")]
+    from_file = any(name == "--input" for name, _ in found)
+    methods = [value for name, value in found if name == "--method"]
+    method = methods[-1].upper() if methods else "POST" if fields or from_file else "GET"
+    endpoint = positional[0] if positional else ""
+    unclear = "una llamada a gh api que no se puede comprobar"
+    hidden_option = any(a.startswith("--") and dynamic(a.partition("=")[0]) or re.match(r"-i*[$`]", a)
+                        for a in args)
+    if hidden_option or len(positional) > 1 and any(map(dynamic, positional)) or endpoint.startswith(("$", "`")):
+        return unclear  # The variable may add any option.
+    path = re.sub(r"^[a-z]+://[^/]+/", "", endpoint, flags=re.I).partition("?")[0]
+    parts = [part for part in unquote(path).split("/") if part not in ("", ".")]
+    if parts[:2] == ["api", "v3"]:
+        parts = parts[2:]
+    lower = [part.lower() for part in parts]
+    what = f"escritura con gh api en {endpoint}"
+    if lower in (["graphql"], ["api", "graphql"]):
+        return what if graphql_writes(fields, from_file) else None
+    if method in ("GET", "HEAD"):
+        return None
+    if "$" in method or "`" in method or dynamic(endpoint) or "{branch}" in endpoint or ".." in parts:
+        return unclear
+    if lower[:1] == ["orgs"]:
+        return what if lower[2:3] == ["rulesets"] else None
+    if (lower[:1], len(lower)) in ((["repos"], 3), (["repositories"], 2)):
+        return what  # The repository itself: PATCH changes it, DELETE removes it.
+    rest = lower[3:] if lower[:1] == ["repos"] else lower[2:] if lower[:1] == ["repositories"] else []
+    if rest[:1] in (["rulesets"], ["contents"]) or rest in (["merges"], ["merge-upstream"], ["transfer"]):
+        return what
+    if rest[:1] == ["branches"] and ("protection" in rest or rest[-1] == "rename"):
+        return what
+    if rest[:1] == ["pulls"] and rest[2:] == ["merge"]:
+        return what
+    if rest[:2] != ["git", "refs"]:
+        return None
+    ref = "/".join(rest[2:])
+    if not ref:  # Creating a ref: it is named in the body.
+        refs = [value.partition("=")[2] for _, value in fields if value.startswith("ref=")]
+        if from_file or not refs or dynamic(refs[-1]) or refs[-1].startswith("@"):
+            return what
+        ref = re.sub(r"^refs/", "", refs[-1])
+    return what if ref in [f"heads/{name}" for name in PROTECTED] else None
 
 
 def expand(base, path):
@@ -444,10 +604,7 @@ class Analyzer:
         while args and args[0].startswith("-"):
             args = args[2:] if args[0] in ("-R", "--repo") else args[1:]
         words = [a for i, a in enumerate(args) if not a.startswith("-") and args[i - 1:i] not in (["-R"], ["--repo"])]
-        if words[:2] == ["pr", "merge"] and "--help" not in args:
-            self.protect(lambda state: self.describe("fusión de un pull request (gh pr merge)", state),
-                         states, "gh pr merge")
-        elif words[:2] == ["pr", "checkout"]:
+        if words[:2] == ["pr", "checkout"]:
             return lambda state: None
         return None
 
@@ -463,7 +620,86 @@ class Analyzer:
         seen, states = self.walk(command, states)
         for inner in nested:
             self.run(inner, seen)
+        self.gh_calls(command, seen)
         return seen, states
+
+    # --- gh calls --------------------------------------------------------------
+
+    def collapse(self, text):
+        """`text` with `$_` for each substitution, and the commands of the unquoted ones.
+
+        The walk splits a call at an unquoted substitution: this keeps it whole.
+        """
+        kept, inners, quote, index = [], [], None, 0
+        while index < len(text):
+            char = text[index]
+            if char == "\\" and quote != "'":
+                kept.append(text[index:index + 2])
+                index += 2
+                continue
+            if quote != "'" and (text.startswith("$(", index) or char == "`"):
+                start = index + (2 if char == "$" else 1)
+                if char == "`":
+                    end = text.index("`", start)
+                elif quote:
+                    end = self.shell.closing(text, start)
+                else:
+                    end = closing(text, start, self.shell.closing)
+                if not quote:  # The quoted ones are already analysed apart.
+                    inners.append(text[start:end])
+                kept.append("$_")
+                index = end + 1
+                continue
+            if char == quote:
+                quote = None
+            elif not quote and char in "'\"":
+                quote = char
+            kept.append(char)
+            index += 1
+        return "".join(kept), inners
+
+    def gh_calls(self, command, states):
+        """Record the protected gh calls, read whole even with an unquoted substitution."""
+        collapsed, inners = self.collapse(command)
+        for tokens in self.shell.segments(collapsed):
+            words = self.shell.command_words(tokens)
+            wrapped = words and os.path.basename(words[0]) in self.shell.WRAPPERS
+            for index in range(len(words) if wrapped else 1):
+                program = os.path.basename(words[index]) if words else ""
+                if program == "gh":
+                    self.gh_call(words[:index], words[index + 1:], states)
+                if program in ("gh", "git", "eval", *self.shell.SHELLS):
+                    break
+        for inner in inners:
+            self.gh_calls(inner, states)
+
+    def gh_call(self, before, args, states):
+        args, appended = fed_arguments(before, args)
+        while args and args[0].startswith("-"):
+            args = args[2:] if args[0] in ("-R", "--repo") else args[1:]
+        words = [a for i, a in enumerate(args) if not a.startswith("-") and args[i - 1:i] not in (["-R"], ["--repo"])]
+        if "--help" in args:
+            return
+        if words[:1] and dynamic(words[0]) or words[:1] in (["repo"], ["pr"]) and words[1:] and dynamic(words[1]):
+            self.operations.append("orden de gh que viene de una variable y no se puede comprobar")
+        elif words[:1] == ["api"]:
+            reason = ("llamada a gh api que xargs completa y no se puede comprobar" if appended
+                      else api_write(args[args.index("api") + 1:]))
+            if reason:
+                self.operations.append(reason)
+        elif words[:2] == ["pr", "merge"]:
+            # The first state: the folder only names the repository in the message.
+            self.protect(lambda state: self.describe("fusión de un pull request (gh pr merge)", state),
+                         states[:1], "gh pr merge")
+        elif words[:2] == ["repo", "delete"]:
+            self.operations.append("borrado de un repositorio (gh repo delete)")
+        elif words[:2] == ["repo", "edit"]:
+            # A word that is, or may become, one of the two options.
+            if appended or any(a.partition("=")[0] in ("--visibility", "--default-branch")
+                               or a.startswith(("$", "`")) or BRACES.search(a)
+                               or a.startswith("-") and dynamic(a.partition("=")[0])
+                               for a in args[args.index("edit") + 1:]):
+                self.operations.append("cambio de visibilidad o de rama por defecto (gh repo edit)")
 
     def walk(self, command, states):
         seen = states

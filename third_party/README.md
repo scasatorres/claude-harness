@@ -1,6 +1,6 @@
 # Skills de terceros
 
-Copias sin modificar, con versión fija. Sus licencias están en `licenses/`.
+Copias sin modificar, con versión fija. Sus licencias están en `licenses/`: la licencia MIT del repositorio (`LICENSE`) no las cubre.
 
 | Skill | Origen | Commit | Licencia |
 | --- | --- | --- | --- |

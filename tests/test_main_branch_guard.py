@@ -153,6 +153,154 @@ class PushTest(GuardCase):
         ))
 
 
+class GhTest(GuardCase):
+    def test_api_writes_ask(self):
+        self.expect("ask", (
+            "gh api -X PUT repos/o/r/branches/main/protection --input p.json",
+            "gh api -XDELETE repos/o/r/branches/main/protection",
+            "gh api --method=DELETE /repos/{owner}/{repo}/branches/main/protection/enforce_admins",
+            "gh api -X POST repos/o/r/branches/main/rename -f new_name=old",
+            "gh api repos/o/r/rulesets -f name=x", "gh api --method DELETE repos/o/r/rulesets/1",
+            "gh api -X PUT orgs/o/rulesets/1 -f enforcement=disabled",
+            "gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc -F force=true",
+            "gh api -iXDELETE repos/o/r/git/refs/heads/master",
+            "gh api -X DELETE repos/o/r/git/refs/heads%2Fmain",
+            "gh api repos/o/r/git/refs -f ref=refs/heads/main -f sha=abc",
+            "gh api repos/o/r/git/refs --input ref.json", 'gh api repos/o/r/git/refs -f ref="$REF" -f sha=a',
+            "gh api repos/o/r/merges -f base=main -f head=x", "gh api repos/o/r/merge-upstream -fbranch=main",
+            "gh api --method PUT repos/o/r/pulls/3/merge", "gh api https://api.github.com/repos/o/r/merges -F base=main",
+            "gh api -X PUT repos/o/r/contents/a.txt -f message=x -f content=eA==",
+            "gh api repos/o/r/contents/a.txt --method=DELETE -f sha=a",
+            "gh api -X GET -X PUT repos/o/r/pulls/3/merge", "gh api repositories/1/merges -f base=main",
+        ))
+
+    def test_graphql_mutations_ask(self):
+        self.expect("ask", (
+            *(f"gh api graphql -f query='mutation {{ {name}(input: {{}}) {{ clientMutationId }} }}'" for name in (
+                "createBranchProtectionRule", "updateBranchProtectionRule", "deleteBranchProtectionRule",
+                "createRepositoryRuleset", "updateRepositoryRuleset", "deleteRepositoryRuleset", "createRef",
+                "updateRef", "updateRefs", "deleteRef", "mergePullRequest", "mergeBranch", "createCommitOnBranch",
+                "enablePullRequestAutoMerge", "enqueuePullRequest")),
+            "gh api graphql -f query='\nmutation($id: ID!) {\n mergePullRequest(input: {pullRequestId: $id}) "
+            "{ clientMutationId } }' -f id=x",
+            "gh api graphql -F query=@q.graphql", "gh api graphql --input body.json",
+            'gh api graphql -f query="$QUERY"', 'gh api graphql -f query="$(cat q.graphql)"',
+            "gh api graphql --input - <<'EOF'\n{}\nEOF",
+        ))
+
+    def test_what_cannot_be_analysed_asks(self):
+        self.expect("ask", (
+            "gh api -X $METHOD repos/o/r/merges", 'gh api -X DELETE "repos/o/r/git/refs/heads/$B"',
+            "gh api -X DELETE repos/o/r/git/refs/heads/{branch}", 'gh api "$URL"', "gh api $OPTS repos/o/r",
+            "gh api repos/o/r/pulls/$(cat n)/merge -X PUT", "gh api repos/o/r/pulls/`cat n`/merge -X PUT",
+            "echo x | xargs gh api -X DELETE", "bash -c 'gh api -X PUT repos/o/r/pulls/1/merge'",
+            "env gh api repos/o/r/merges -f base=main", "echo \"$(gh api -X PUT repos/o/r/pulls/1/merge)\"",
+            "gh api -X PUT repos/o/r/pulls/1/merge 'unterminated",
+        ))
+
+    def test_api_writes_to_the_repository_itself_ask(self):
+        self.expect("ask", (
+            "gh api -X PATCH repos/o/r -f visibility=public", "gh api --method=PATCH /repos/o/r/ -f default_branch=x",
+            "gh api -X PATCH repos/{owner}/{repo} -F has_wiki=false", "gh api repos/o/r -X DELETE",
+            "gh api -XDELETE https://api.github.com/repos/o/r", "gh api repos/o/r -f private=false",
+            "gh api -X PATCH repositories/1 --input body.json",
+        ))
+        self.expect(None, (
+            "gh api repos/o/r", "gh api repos/{owner}/{repo} --jq .default_branch",
+            "gh api -X GET repos/o/r -f x=1", "gh api -X DELETE repos/o/r/subscription",
+        ))
+
+    def test_api_reads_and_other_writes_pass(self):
+        self.expect(None, (
+            "gh api repos/o/r/branches/main/protection", "gh api repos/o/r/rulesets --paginate --jq '.[].id'",
+            "gh api -X GET repos/o/r/contents/a.txt -f ref=main", "gh api repos/o/r/git/refs/heads/main",
+            "gh api 'repos/o/r/contents/a.py?ref=abc' -H 'Accept: application/vnd.github.raw'",
+            'gh api "repos/$OWNER/$REPO/pulls"', "gh api repos/{owner}/{repo}/pulls/3/merge -i",
+            "SHA=$(gh api repos/o/r/git/refs/heads/main --jq .object.sha)",
+            "gh api graphql -f query='query($o: String!) { repository(owner: $o, name: \"r\") "
+            "{ branchProtectionRules(first: 5) { nodes { pattern } } } }' -f o=x",
+            "gh api graphql -f query='mutation { addComment(input: {}) { clientMutationId } }'",
+            "gh api repos/o/r/issues/1/comments -f body='use gh api -X PUT repos/o/r/merges'",
+            "gh api -X DELETE repos/o/r/git/refs/heads/feat/x",
+            "gh api repos/o/r/git/refs -f ref=refs/heads/feat/x -f sha=a", "gh api --help",
+        ))
+
+    def test_repository_changes_ask(self):
+        self.expect("ask", (
+            "gh repo delete o/r --yes", "gh repo edit o/r --visibility public",
+            "gh repo edit --visibility=private --accept-visibility-change-consequences",
+            "gh repo edit o/r --default-branch dev", "gh repo edit o/r $FLAGS",
+        ))
+        self.expect(None, (
+            "gh repo view o/r", "gh repo edit o/r --enable-squash-merge --enable-merge-commit=false "
+            "--enable-rebase-merge=false --delete-branch-on-merge", "gh repo delete --help",
+        ))
+
+    def test_a_hidden_subcommand_asks(self):
+        self.expect("ask", (
+            "gh repo $ACTION o/r", "gh $SUB api -X PUT repos/o/r/pulls/1/merge", 'gh pr "$ACTION" 1',
+            "gh $(echo api) -X PUT repos/o/r/merges", "gh repo `echo delete` o/r",
+        ))
+        self.expect(None, ('gh pr view "$N"', 'gh repo view "$REPO"', 'gh --repo "$REPO" pr list'))
+
+    def test_one_write_with_a_substitution_is_recorded_once(self):
+        self.expect("ask", (
+            "gh api -X PUT repos/o/r/merges -f sha=$(git rev-parse HEAD)",
+            "gh api -X PUT repos/o/r/merges -f sha=`git rev-parse HEAD`",
+        ))
+        self.expect("deny", [
+            "gh api -X PUT repos/o/r/merges -f sha=$(gh api -X PUT repos/o/r/pulls/1/merge)"])
+
+    def test_reads_with_a_substitution_pass(self):
+        read = "gh api repos/o/r/commits/$(git rev-parse HEAD)/check-runs"
+        self.expect(None, (
+            read, f"{read}; {read}", "gh api repos/o/r/commits/`git rev-parse HEAD`/check-runs",
+            'gh api "repos/o/r/commits/$(git rev-parse HEAD)/check-runs"', f"OUT=$({read})",
+            "gh api repos/o/r/pulls --jq $(cat filter)", "echo 1 | xargs -I{} gh api repos/o/r/pulls/{}",
+            "echo 1 | xargs -I N gh api repos/o/r/pulls/N",
+        ))
+        self.expect("ask", (
+            "gh api repos/o/r/pulls/$(cat n) -X PUT", "gh api repos/o/r $(cat flags)", "gh api $(cat url)",
+            "gh api -X $(cat method) repos/o/r/issues", "gh api graphql -f query=$(cat q)",
+            "gh api repos/o/r/merges -f base=$(cat base)", "echo 1 | xargs -I{} gh api -X PUT repos/o/r/pulls/{}/merge",
+            "echo -XDELETE | xargs -I{} gh api repos/o/r {}", "echo x | xargs gh api repos/o/r",
+        ))
+
+    def test_transferring_the_repository_asks(self):
+        self.expect("ask", ["gh api -X POST repos/o/r/transfer -f new_owner=x"])
+
+    def test_a_variable_that_may_be_an_option_of_repo_edit_asks(self):
+        self.expect("ask", (
+            "V=--visibility=public; gh repo edit $V", "gh repo edit $(cat flags)", "gh repo edit `cat flags`",
+            "gh repo edit o/r --$NAME public",
+        ))
+        self.expect(None, ["gh repo edit o/r --homepage=$URL"])
+
+    def test_a_quoted_parenthesis_does_not_end_a_substitution(self):
+        self.expect(None, (
+            'n=$(grep -c ")" notes.txt); git push origin feat/x', "n=$(grep -c ')' notes.txt); gh pr view 1",
+            'n=$(echo "a)b" \\)); gh api repos/o/r',
+        ), cwd=self.feat)
+        self.expect("deny", ['gh pr merge 1; gh pr merge 2; echo $(grep -c ")" f)'], cwd=self.feat)
+        self.expect("ask", ['echo $(echo ")"; gh api -X PUT repos/o/r/pulls/1/merge)'], cwd=self.feat)
+
+    def test_a_heredoc_in_a_substitution_is_not_read_as_quotes(self):
+        message = "\"$(cat <<'EOF'\nfeat: don't break\nEOF\n)\""
+        self.expect(None, (f"git commit -m {message}", f"OUT=$(git commit -m {message})"), cwd=self.feat)
+
+    def test_a_merge_after_a_substituted_repository_asks(self):
+        self.expect("ask", (
+            "gh -R $(cat repo) pr merge 1", "gh --repo $(cat repo) pr merge 1", "gh -R `cat repo` pr merge 1",
+            "gh pr -R $(cat repo) merge 1", 'gh -R "$(cat repo)" pr merge 1',
+        ))
+        self.expect("deny", ["gh -R $(cat repo) pr merge 1; gh pr merge 2"])
+        self.expect(None, ["gh -R $(cat repo) pr view 1"])
+
+    def test_several_writes_are_denied(self):
+        self.expect("deny", [
+            "gh api -X DELETE repos/o/r/rulesets/1 && gh api -X PUT repos/o/r/pulls/1/merge"])
+
+
 class ResolutionTest(GuardCase):
     def test_folders_are_followed(self):
         feat, main = self.feat, self.main
