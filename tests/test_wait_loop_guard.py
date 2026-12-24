@@ -31,6 +31,10 @@ class WaitLoopGuardTest(unittest.TestCase):
             'while [ -n "$(pgrep -f server)" ]; do sleep 1; done',
             "while ps >/dev/null && pgrep -f server; do sleep 1; done",
             "for i in 1 2; do while pgrep -f x; do sleep 1; done; done",
+            'while pgrep -u "$(id -u)" -f server; do sleep 1; done',
+            "while pgrep \\\n  -f server; do sleep 1; done",
+            "echo don\\'t; while pgrep -f x; do sleep 1; done; echo it\\'s",
+            'while [ -n "$(pgrep -f "my server")" ]; do sleep 1; done',
         ):
             with self.subTest(command=command):
                 self.assertTrue(denied(command))
@@ -50,6 +54,12 @@ class WaitLoopGuardTest(unittest.TestCase):
             "echo 'until ! pgrep -f x; do :; done'",
             "cat > note.md <<'EOF'\nwhile pgrep -f x; do sleep 1; done\nEOF",
             "# while pgrep -f x; do sleep 1; done\nls",
+            "cat > n.md <<\\EOF\nwhile pgrep -f x; do sleep 1; done\nEOF",
+            "cat > n.md <<'END-DOC'\nwhile pgrep -f x; do sleep 1; done\nEND-DOC",
+            'cat > n.md <<"EOF.1"\nwhile pgrep -f x; do sleep 1; done\nEOF.1',
+            'git commit -m "docs: $(date +%F); while pgrep -f x; do never"',
+            'echo "\\$(x); while pgrep -f y; do :"',
+            "while pgrep -ustaff node; do sleep 1; done",
         ):
             with self.subTest(command=command):
                 self.assertFalse(denied(command))
