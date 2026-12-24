@@ -25,6 +25,7 @@ Se cargan solo si hay un vault de Obsidian configurado. Su ruta está en el bloq
 | `Proyectos/claude-harness/Seguimiento del router.md` | Si en la sesión se ha usado el router, en cualquier proyecto: lo observado de sus puntos. |
 | `Aprendizajes/Enrutado.md` | Al terminar una tarea o corregir el usuario la ruta. Ver «Aprendizajes de enrutado». |
 | `Proyectos/claude-harness/Informes/<AAAA-MM-DD>/<HHMM>-<proyecto>.md` | En cada sesión, en cualquier proyecto. Ver «Informe de sesión». |
+| `Aprendizajes/Agentes/<agente>.md` | Al confirmar un fallo de `coder` o `qa`, con las reglas de la skill `router`. |
 | `Aprendizajes/<tema>.md` | Solo si sirve para otro proyecto y ha costado descubrirlo. Ampliar la nota existente antes de crear otra. |
 
 - Al arrancar un proyecto, crear la ficha y las decisiones a partir de `Plantillas/` antes que el repositorio. Su `CLAUDE.md` apunta a la ficha.
@@ -42,6 +43,7 @@ Sirve para mejorar el propio harness. Escribirlo siempre, sin que el usuario lo 
 - **Cuándo:** al cerrar el trabajo de la sesión (pull request abierto o fusionado, tarea terminada o el usuario da la sesión por acabada). Si la sesión sigue, actualizar el mismo informe.
 - **Dónde:** una carpeta por día y una nota por sesión, con la fecha y hora de inicio y el identificador de la sesión dentro.
 - **Uso:** una fila por agente y otra para la sesión principal, con modelo, número de lanzamientos, tokens (entrada, escritura y lectura de caché, salida) y porcentaje sobre el total. Sacarlos de los registros de la sesión en `~/.claude/projects/<proyecto>/<sesión>.jsonl` y `<sesión>/subagents/`, sin estimarlos; contar cada mensaje una sola vez. Si algo no se puede medir, decirlo. Indicar que el informe no incluye lo gastado después de generarlo, ni lo que se ejecuta fuera de Claude, como Codex.
+- **Lecciones:** cuáles se han añadido y cuáles se han repetido, o «ninguna».
 - **Mejoras:** puntos concretos sobre lo que se le pidió a Claude (los encargos y los mensajes del usuario) y sobre el reparto y uso del workflow. Decir cuáles tienen ahorro medible y cuáles no.
 - **Errores:** por cada error de la sesión, proponer un test, hook o comprobación si es mecánico, y una norma solo si exige criterio. Anotar además las instrucciones que no cambiaron nada y los datos que costó encontrar.
 - **Prueba, en los 10 informes que sigan al 2026-12-23:** anotar las correcciones de `coder` que `qa` vuelva a rechazar y las decisiones o términos del glosario contradichos, o «ninguno». En el décimo, proponer al usuario un método de bugs para `coder` o pasarle glosario y decisiones, según lo anotado, y retirar este punto.
