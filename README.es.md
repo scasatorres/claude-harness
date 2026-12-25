@@ -37,7 +37,7 @@ Es la ruta de una funcionalidad. Los arreglos pequeños se hacen directamente, s
 
 | Carpeta | Contenido |
 | --- | --- |
-| `guidelines/` | Normas cargadas en cada sesión. |
+| `guidelines/` | Normas cargadas en cada sesión; `deploy.md` (despliegue y lista de seguridad) solo al planificar o tocar lo que cubre. |
 | `claude/` | Subagentes, skills y hooks. |
 | `installer/`, `install.sh` | Instalar, comprobar, actualizar y desinstalar. |
 | `git/hooks/` | `commit-msg`, y `pre-push` para el vault. |
@@ -100,7 +100,7 @@ Claude usa `./install.sh update --approve <commit>`, que solo aplica si el remot
 
 | Pieza | Función |
 | --- | --- |
-| `guidelines/` | Pautas que Claude carga en cada sesión. |
+| `guidelines/` | Pautas que Claude carga en cada sesión; `deploy.md` solo al planificar o tocar lo que cubre. |
 | `claude/agents/git.md` | Subagente con Haiku para ramas, commits, push y pull requests. |
 | `claude/agents/pr-reviewer.md` | Subagente con Sonnet que revisa pull requests sin modificar nada, cuando Codex no puede. |
 | `claude/hooks/review_guard.py` | Solo deja a ese subagente ejecutar comandos de lectura de una lista cerrada, sin acceso a tus archivos privados. |

@@ -176,6 +176,10 @@ class RouterSkill(unittest.TestCase):
         self.assertIn("skill caveman", result.stdout)
         self.assertIn("skill router", result.stdout)
 
+    def test_guidelines_point_to_the_deployment_checklist(self):
+        self.assertIn("`guidelines/deploy.md`", read("guidelines", "global.md"))
+        self.assertIn("## Lista de seguridad", read("guidelines", "deploy.md"))
+
     def test_guidelines_point_to_the_router(self):
         text = read("guidelines", "global.md")
         for section in ("2", "14"):

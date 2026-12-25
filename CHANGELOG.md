@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.31.0 - 2026-12-25
+
+### Novedades
+
+- Al planificar o tocar un despliegue, una API, una base de datos, un login, entradas externas o un servicio de pago, Claude repasa una lista de seguridad: permisos de la base de datos, límite de peticiones, DDoS, gasto, tamaño de las peticiones, contraseñas y secretos. Lo que aplique entra en los criterios de aceptación del plan.
+
+### Qué tienes que hacer
+
+- Nada. Los proyectos que ya tienes no cambian hasta que vuelvas a planificar o tocar algo de eso en ellos.
+
 ## 1.30.0 - 2026-12-25
 
 ### Novedades
