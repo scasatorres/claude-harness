@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.25.2 - 2026-12-25
+
+### Correcciones
+
+- El asistente de programación acepta las formas válidas en que escribes o pegas un dato, como un enlace copiado de una subpágina, y las prueba.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.25.1 - 2026-12-25
 
 ### Correcciones
