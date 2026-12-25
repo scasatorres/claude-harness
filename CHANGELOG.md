@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.26.0 - 2026-12-25
+
+### Novedades
+
+- Al pedir que retome un trabajo anterior, el asistente lee la ficha, el diario, los registros de aquella sesión y el estado del pull request, y repite el paso que quedó a medias.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+
 ## 1.25.2 - 2026-12-25
 
 ### Correcciones
