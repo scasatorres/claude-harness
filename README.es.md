@@ -236,7 +236,7 @@ Con la skill `/security-review` que trae Claude Code. Claude la lanza, sin pregu
 
 ## Push y pull requests
 
-Aprobar un plan o pedir un arreglo autoriza a Claude a subir la rama de esa tarea y abrir su pull request. La fusión sigue siendo tuya. Claude pregunta antes si el diff toca `.github/workflows/`, el repositorio no es tuyo, has dicho que no suba o la protección de secretos al subir de GitHub no está activa. Esa protección solo reconoce formatos de secreto conocidos: no detecta datos personales.
+Aprobar un plan o pedir un arreglo autoriza a Claude a subir la rama de esa tarea y abrir su pull request. La fusión sigue siendo tuya. Claude pregunta antes si el diff toca `.github/`, subir o abrir el pull request despliega algo, el repositorio no es tuyo, has dicho que no suba o la protección de secretos al subir de GitHub no está activa. Esa protección solo reconoce formatos de secreto conocidos: no detecta datos personales. En repositorios privados puede no estar disponible, y ahí Claude sigue preguntando.
 
 ## Vault de Obsidian (opcional)
 

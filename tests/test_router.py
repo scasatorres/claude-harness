@@ -153,6 +153,18 @@ class RouterSkill(unittest.TestCase):
         self.assertIn("cortes verticales", body)
         self.assertIn("`router`", body)
 
+    def test_the_automatic_push_keeps_its_exceptions(self):
+        rule = next(line for line in read("guidelines", "global.md").splitlines()
+                    if line.startswith("- Aprobar un plan o pedir un arreglo"))
+        for phrase in ("`.github/`", "despliegan algo", "de terceros", "no se suba", "secret_scanning_push_protection",
+                       "Forzar el push siempre requiere permiso"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, rule)
+        agent = read("claude", "agents", "git.md")
+        for phrase in ("`AUTHORIZED: workflows`", "--no-renames", "--diff-merges=dense-combined"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, agent)
+
     def test_a_small_bug_fix_starts_with_a_failing_test(self):
         text = read("claude", "skills", "router", "SKILL.md")
         row = next(line for line in text.splitlines() if line.startswith("| Small, clear fix |"))

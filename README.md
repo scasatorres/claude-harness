@@ -236,7 +236,7 @@ With the `/security-review` skill that comes with Claude Code. Claude runs it, w
 
 ## Push and pull requests
 
-Approving a plan or asking for a fix authorises Claude to push that task's branch and open its pull request. You still merge. Claude asks first if the diff touches `.github/workflows/`, the repository is not yours, you said not to push, or GitHub push protection for secrets is not on. Push protection only recognises known secret formats: it does not catch personal data.
+Approving a plan or asking for a fix authorises Claude to push that task's branch and open its pull request. You still merge. Claude asks first if the diff touches `.github/`, pushing or opening the pull request deploys something, the repository is not yours, you said not to push, or GitHub push protection for secrets is not on. Push protection only recognises known secret formats: it does not catch personal data. It may not be available for private repositories, where Claude keeps asking.
 
 ## Obsidian vault (optional)
 

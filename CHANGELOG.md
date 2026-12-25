@@ -6,13 +6,13 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 
 ### Mejoras
 
-- Menos paradas: al aprobar un plan o pedir un arreglo, Claude sube la rama de la tarea y abre el pull request sin preguntar. La fusión sigue siendo tuya. Pregunta antes si el cambio toca las tareas automáticas de GitHub, el repositorio no es tuyo o no tiene activa la protección de secretos al subir.
+- Menos paradas: al aprobar un plan o pedir un arreglo, Claude sube la rama de la tarea y abre el pull request sin preguntar. La fusión sigue siendo tuya. Pregunta antes si el cambio toca la carpeta `.github/`, subirlo despliega algo, el repositorio no es tuyo o no tiene activa la protección de secretos al subir.
 - La revisión de seguridad se lanza sola cuando el pull request toca una zona sensible.
 - Las diferencias menores con la maqueta se listan en el pull request, sin detener el trabajo.
 
 ### Qué tienes que hacer
 
-- Para que no pregunte, activa la protección de secretos al subir (push protection) en los ajustes de seguridad de cada repositorio. Si prefieres decidir cada push, dilo en el `CLAUDE.md` del proyecto.
+- Para que no pregunte, activa la protección de secretos al subir (push protection) en los ajustes de seguridad de cada repositorio. En repositorios privados esa protección puede no estar disponible: ahí seguirá preguntando. Si prefieres decidir cada push, dilo en el `CLAUDE.md` del proyecto.
 
 ## 1.28.0 - 2026-12-25
 
