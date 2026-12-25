@@ -30,6 +30,7 @@ TIMED = (
     "test_clean_branches.HookTest",
     "test_main_branch_guard.ResolutionTest.test_commands_without_git_are_fast",
     "test_update_check.NoticeTest.test_unreachable_remotes_do_not_delay_the_session",
+    "test_update_check.NoticeTest.test_fetch_never_prompts_and_kills_its_children",
 )
 WHOLE_MODULE = ("load_tests", "setUpModule", "tearDownModule")
 
@@ -243,6 +244,11 @@ def main():
                 passed = result is not None and result["run"] == len(units[index]) \
                     and not any(result[key] for key in ("problems", "skipped", "expected failures"))
                 if passed:
+                    for kind, test, text in first[0]["problems"]:  # Named, never counted.
+                        print("=" * 70)
+                        print(f"Passed when run again, after this {kind}: {test}")
+                        print("-" * 70)
+                        print(text)
                     report(index, result, code, output)
                 else:
                     report(index, *first)
