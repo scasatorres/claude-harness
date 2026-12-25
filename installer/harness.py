@@ -187,7 +187,7 @@ def same_content(a, b):
 
 
 def context_tokens(transcript):
-    """Context of the last message of the main session, or None if it cannot be known."""
+    """Context of the last message of the main session: 0 just after a compaction, None if unknown."""
     try:
         if not os.path.isfile(transcript):
             return None
@@ -204,7 +204,7 @@ def context_tokens(transcript):
         if not isinstance(entry, dict) or entry.get("isSidechain"):
             continue
         if entry.get("subtype") == "compact_boundary":  # What comes before no longer counts.
-            return None
+            return 0
         message = entry.get("message")
         usage = message.get("usage") if isinstance(message, dict) else None
         if entry.get("type") != "assistant" or not isinstance(usage, dict):

@@ -113,7 +113,7 @@ Claude uses `./install.sh update --approve <commit>`, which only applies if the 
 | `claude/hooks/update_check_hook.py` | Announces versions that are not installed when the session starts. |
 | `claude/hooks/review_reminder_hook.py` | With a vault, reminds once a day that the harness is due for review: 14 days after the date in the `Última revisión: AAAA-MM-DD` line of `Proyectos/claude-harness/Roadmap.md`, or with 10 session reports since then. |
 | `claude/hooks/agent_lessons_hook.py` | Gives `coder` and `qa`, at every launch, the lessons learned from their past failures. |
-| `claude/hooks/context_size_hook.py` | When the conversation passes 200,000 tokens of context (and every further 50,000), asks Claude to save the state once the step is done and to suggest `/clear`. |
+| `claude/hooks/context_size_hook.py` | When the conversation passes 200,000 tokens of context (and every further 50,000), asks Claude to save the state once the step is done and to suggest `/clear`. With a 200,000-token context window it never fires: compaction comes first. |
 | `claude/hooks/clean_branches_hook.py` | Cleans merged branches in the background at the start of each session. |
 | `claude/hooks/main_branch_guard.py` | Asks for your authorisation before each commit or push to `main` or `master`, except in the vault, and before the `gh` writes that change them or remove their protection. It checks the commands of the Bash and Monitor tools. |
 | `claude/hooks/wait_loop_guard.py` | Blocks loops that wait for a process with `pgrep -f`, which can see each other and never end. |

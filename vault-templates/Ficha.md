@@ -22,7 +22,7 @@ Qué problema resuelve y para quién.
 
 ## Estado
 
-Dónde está el proyecto, en dos o tres líneas. La ficha no pasa de 60 líneas: lo terminado va al diario.
+Dónde está el proyecto, en dos o tres líneas. La ficha ronda las 60 líneas, sin contar criterios pendientes: lo terminado va al diario.
 
 ## Próximos pasos
 

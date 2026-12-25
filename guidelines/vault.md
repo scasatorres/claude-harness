@@ -31,7 +31,7 @@ Se cargan solo si hay un vault de Obsidian configurado. Su ruta está en el bloq
 
 - Al arrancar un proyecto, crear la ficha y las decisiones a partir de `Plantillas/` antes que el repositorio. Su `CLAUDE.md` apunta a la ficha.
 - Las carpetas se crean solo cuando hagan falta. Los ADR van a `Decisiones.md`.
-- La ficha lleva estado, próximo paso y enlaces, en 60 líneas como máximo; lo terminado va al diario.
+- La ficha va breve (unas 60 líneas, sin contar criterios pendientes); lo terminado va al diario.
 - Al retomarlo, leer primero la ficha y la última entrada del diario.
 
 ## Aprendizajes de enrutado

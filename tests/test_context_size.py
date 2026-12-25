@@ -58,6 +58,12 @@ class WarningTest(ContextCase):
                 record.write_text(content, encoding="utf-8")
                 self.assertIsNotNone(self.at(210_000, "s1"))
 
+    def test_a_compaction_rearms_the_warning(self):
+        self.assertIsNotNone(self.at(210_000))
+        self.write(message(210_000), {"type": "system", "subtype": "compact_boundary"})
+        self.assertIsNone(self.warning())
+        self.assertIsNotNone(self.at(220_000))
+
     def test_each_session_is_warned_and_again_after_shrinking(self):
         self.assertIsNotNone(self.at(210_000, "a"))
         self.assertIsNotNone(self.at(210_000, "b"))
