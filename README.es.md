@@ -154,7 +154,7 @@ Sin él, Claude lo dice y sigue con las piezas del harness.
 `coder` y `qa` empiezan en blanco en cada lanzamiento. Cuando se confirma un fallo suyo, Claude lo anota como una lección de una frase y te avisa, sin pedir aprobación. Un hook entrega a cada agente sus lecciones en cada lanzamiento, en todos los proyectos. El harness solo trae el mecanismo: las lecciones son tuyas y nunca entran en este repositorio.
 
 - **Dónde:** `Aprendizajes/Agentes/<agente>.md` en el vault o, sin vault, `~/.config/claude-harness/agentes/<agente>.md`.
-- **Formato:** una tabla `| Lección | Ámbito | Veces | Proyectos | Estado |`. `Ámbito` es `general` o una tecnología. Solo se cargan las filas `activa`; las `reforzada` (ya cubiertas por un test, hook o norma) y `retirada`, no.
+- **Formato:** una tabla `| Lección | Ámbito | Veces | Proyectos | Desde | Repetida | Estado |`. `Ámbito` es `general` o una tecnología. `Desde` es el día en que se añadió la lección y `Repetida` el de su última repetición (`—` si no hay); el agente no recibe ninguno de los dos. La tabla anterior, sin esas dos columnas, se sigue cargando. Solo se cargan las filas `activa`; las `reforzada` (ya cubiertas por un test, hook o norma) y `retirada`, no.
 - **Límites:** las 20 últimas lecciones activas, dentro de 4.000 caracteres.
 - **Repeticiones:** Claude propone un refuerzo, que necesita tu aprobación.
 - Una lección que solo vale para un proyecto va al `CLAUDE.md` de ese proyecto.
@@ -164,7 +164,8 @@ Sin él, Claude lo dice y sigue con las piezas del harness.
 Para ver si `coder` y `qa` mejoran con el tiempo, Claude anota una fila por cada pull request en el que han trabajado, solo con números y sin pedir aprobación.
 
 - **Dónde:** `Aprendizajes/Agentes/Defectos.md` en el vault o, sin vault, `~/.config/claude-harness/agentes/Defectos.md`. Nunca entra en este repositorio.
-- **Formato:** una tabla `| Fecha | Proyecto | PR | coder | qa | Origen |`. La celda de cada agente lleva sus defectos bloqueantes, importantes y menores (`0/2/1`); `—` significa que no trabajó en ese pull request.
+- **Formato:** una tabla `| Fecha | Proyecto | PR | coder | qa | Halla | Rondas | Origen |`. La celda de cada agente lleva sus defectos bloqueantes, importantes y menores (`0/2/1`); `—` significa que no trabajó en ese pull request.
+- **Quién los encontró:** `Halla` reparte los defectos bloqueantes e importantes de `coder` según quién los halló, en el orden qa/revisión/designer/CI/usuario (`1/2/0/0/0`). `Rondas` es el número de rondas de revisión (`0` si no se revisó). En las dos, `—` significa que no se sabe (en `Halla`, también que `coder` no trabajó).
 - **Qué cuenta:** todo defecto confirmado en el código que escribió; para `qa`, los que dejó pasar y un test de los criterios de aceptación habría detectado, y sus tests defectuosos.
 - **Los ceros se escriben:** un pull request limpio tiene su fila, así que una fila ausente significa que no se sabe.
 

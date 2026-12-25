@@ -55,7 +55,8 @@ VAULT_FOLDERS = ("Proyectos", "Aprendizajes", "Plantillas")
 REVIEW_DAYS = 14  # A review of the harness is due after these days...
 REVIEW_REPORTS = 10  # ...or these session reports, whichever comes first.
 REVIEW_DATE = re.compile(r"^Última revisión:[ \t]*([0-9]{4}-[0-9]{2}-[0-9]{2})\s*$", re.MULTILINE)
-LESSON_COLUMNS = ["Lección", "Ámbito", "Veces", "Proyectos", "Estado"]
+LESSON_HEADERS = (["Lección", "Ámbito", "Veces", "Proyectos", "Estado"],
+                  ["Lección", "Ámbito", "Veces", "Proyectos", "Desde", "Repetida", "Estado"])
 LESSONS_LIMIT = 20  # Lessons that an agent receives at most...
 LESSONS_CHARS = 4000  # ...within these characters of context.
 LESSONS_INTRO = ("Lessons from past failures, each with its scope. Apply the ones that fit this task; "
@@ -160,9 +161,10 @@ def table_cells(line):
 def active_lessons(text):
     """(lesson, scope) of the active rows of a lessons note, in file order."""
     rows = [table_cells(line) for line in text.splitlines()]
-    if LESSON_COLUMNS not in rows:
+    start = next((i + 1 for i, cells in enumerate(rows) if cells in LESSON_HEADERS), None)
+    if start is None:
         return []
-    start = rows.index(LESSON_COLUMNS) + 1
+    columns = len(rows[start - 1])
     separator = rows[start] if start < len(rows) else None
     if not separator or not all(re.fullmatch(r":?-+:?", cell) for cell in separator):
         return []
@@ -170,7 +172,7 @@ def active_lessons(text):
     for cells in rows[start + 1:]:
         if cells is None:
             break
-        if len(cells) == len(LESSON_COLUMNS) and cells[0] and cells[-1].lower() == "activa":
+        if len(cells) == columns and cells[0] and cells[-1].lower() == "activa":
             lessons.append((cells[0], cells[1]))
     return lessons
 

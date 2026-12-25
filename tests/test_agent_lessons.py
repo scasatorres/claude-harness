@@ -10,6 +10,14 @@ HOOK = REPO / "claude" / "hooks" / "agent_lessons_hook.py"
 HEADER = "| Lección | Ámbito | Veces | Proyectos | Estado |\n| --- | --- | --- | --- | --- |\n"
 
 
+DATED_HEADER = ("| Lección | Ámbito | Veces | Proyectos | Desde | Repetida | Estado |\n"
+                "| --- | --- | --- | --- | --- | --- | --- |\n")
+
+
+def dated_row(lesson, state="activa", scope="general", since="2026-01-02", repeated="—"):
+    return f"| {lesson} | {scope} | 1 | demo | {since} | {repeated} | {state} |\n"
+
+
 def row(lesson, state="activa", scope="general"):
     return f"| {lesson} | {scope} | 1 | demo | {state} |\n"
 
@@ -58,6 +66,34 @@ class HookTest(LessonsCase):
                   + row("Dos", "reforzada") + row("Tres", "retirada") + row(r"Escapa a \| b", "Activa")
                   + "\nTexto\n\n" + row("Fuera de la tabla"))
         self.assertEqual(self.lessons(), ["- (general) Uno", "- (general) Escapa a | b"])
+
+    def test_the_dated_table_gives_the_same_lessons(self):
+        expected = ["- (general) Uno", "- (Playwright) Dos | tres", "- (general) Sin cierre"]
+        self.note(HEADER + row("Uno") + row("Vieja", "reforzada") + row(r"Dos \| tres", scope="Playwright")
+                  + "| Sin cierre | general | 1 | demo | activa\n")
+        self.assertEqual(self.lessons(), expected)
+        before = self.context()
+        self.note(DATED_HEADER + dated_row("Uno") + dated_row("Vieja", "reforzada")
+                  + dated_row(r"Dos \| tres", scope="Playwright", since="—", repeated="2026-03-04")
+                  + "| Sin cierre | general | 1 | demo |  | - | activa\n")
+        self.assertEqual(self.context(), before)
+
+    def test_a_row_needs_the_cells_of_its_header(self):
+        for header, good, bad in ((HEADER, row("Buena"), dated_row("Mala")),
+                                  (DATED_HEADER, dated_row("Buena"), row("Mala"))):
+            with self.subTest(header=header):
+                self.note(header + bad + good + "| Mala | general | 1 | demo | — | activa |\n")
+                self.assertEqual(self.lessons(), ["- (general) Buena"])
+
+    def test_any_other_header_gives_nothing(self):
+        for columns in ("Lección | Ámbito | Veces | Proyectos | Desde | Estado",
+                        "Lección | Ámbito | Veces | Proyectos | Repetida | Desde | Estado",
+                        "Lección | Ámbito | Veces | Proyectos | Estado | Desde | Repetida",
+                        "Lección | Ámbito | Veces | Proyectos | Desde | Repetida | Estado | Notas"):
+            with self.subTest(columns=columns):
+                size = columns.count("|") + 1
+                self.note(f"| {columns} |\n" + "| --- " * size + "|\n" + row("Cinco") + dated_row("Siete"))
+                self.assertIsNone(self.context())
 
     def test_vault_note_replaces_the_local_one(self):
         vault = self.root / "my vault"
@@ -115,6 +151,7 @@ class InstallerTest(LessonsCase):
         self.install(())
         self.assertEqual(self.ours(), expected)
         self.assertEqual(self.harness().status(), 0)
+        self.assertTrue((self.claude / "skills" / "router" / "agent-log.md").is_file())
         self.note(HEADER + row("Instalado"))
         result = subprocess.run(module.LESSONS_COMMAND.replace("python3", f'"{sys.executable}"'), shell=True,
                                 env=self.env, text=True, encoding="utf-8", capture_output=True,
@@ -138,11 +175,13 @@ class TextsTest(unittest.TestCase):
 
     def test_the_template_is_an_empty_table(self):
         template = self.read("vault-templates", "Lecciones.md")
-        self.assertTrue(template.endswith(HEADER))
+        self.assertTrue(template.endswith(DATED_HEADER))
         self.assertEqual(module.active_lessons(template), [])
+        rules = self.read("claude", "skills", "router", "agent-log.md").split("### Agent lessons")[1]
+        self.assertIn(f"`{DATED_HEADER.splitlines()[0]}`", rules)
 
     def test_the_rules_say_who_when_whose_and_repeats(self):
-        rules = self.read("claude", "skills", "router", "SKILL.md").split("### Agent lessons")[1]
+        rules = self.read("claude", "skills", "router", "agent-log.md").split("### Agent lessons")[1]
         for pattern in (r"You write them, the agents do not", r"before relaunching", r"What `qa` finds is `coder`'s", r"gets no lesson",
                         r"review, CI or the user", r"first repeat", r"user's approval", r"`reforzada`"):
             with self.subTest(pattern=pattern):
@@ -151,12 +190,19 @@ class TextsTest(unittest.TestCase):
             self.assertIn("Apply the lessons received at launch", self.read("claude", "agents", f"{agent}.md"))
         self.assertIn("«Agent lessons»", self.read("claude", "skills", "pr-review", "SKILL.md"))
 
+    def test_every_writer_is_sent_to_the_rules_file(self):
+        self.assertTrue((REPO / "claude" / "skills" / "router" / "agent-log.md").is_file())
+        for name in ("claude/skills/router/SKILL.md", "claude/skills/pr-review/SKILL.md", "guidelines/vault.md",
+                     "vault-templates/Lecciones.md", "vault-templates/Defectos.md"):
+            with self.subTest(name=name):
+                self.assertIn("~/.claude/skills/router/agent-log.md", self.read(name))
+
     def test_the_defect_log_template_has_the_columns_of_the_rule(self):
-        rules = self.read("claude", "skills", "router", "SKILL.md").split("### Defect log")[1]
-        columns = "| Fecha | Proyecto | PR | coder | qa | Origen |"
+        rules = self.read("claude", "skills", "router", "agent-log.md").split("### Defect log")[1]
+        columns = "| Fecha | Proyecto | PR | coder | qa | Halla | Rondas | Origen |"
         self.assertIn(f"`{columns.strip('| ')}`", rules)
         template = self.read("vault-templates", "Defectos.md")
-        self.assertTrue(template.endswith(columns + "\n" + "| --- " * 6 + "|\n"))
+        self.assertTrue(template.endswith(columns + "\n" + "| --- " * 8 + "|\n"))
         self.assertIn("«Defect log»", self.read("claude", "skills", "pr-review", "SKILL.md"))
 
 

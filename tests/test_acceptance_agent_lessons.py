@@ -10,6 +10,7 @@ from test_harness import REPO, HarnessCase, snapshot
 
 HOOK = REPO / "claude" / "hooks" / "agent_lessons_hook.py"
 HEADER = "| Lección | Ámbito | Veces | Proyectos | Estado |"
+TEMPLATE_HEADER = "| Lección | Ámbito | Veces | Proyectos | Desde | Repetida | Estado |"
 SEPARATOR = "| --- | --- | --- | --- | --- |"
 
 
@@ -285,7 +286,8 @@ class InstallerTest(Case):
         self.assertEqual(self.context(), "")
         self.note(template.read_text(encoding="utf-8"), folder=self.shared)
         self.assertEqual(self.context(), "")
-        self.note(template.read_text(encoding="utf-8").rstrip("\n") + "\n" + row("Added") + "\n", folder=self.shared)
+        self.note(template.read_text(encoding="utf-8").rstrip("\n") + "\n| Added | general | 1 | demo | 2026-01-02 | — | activa |\n",
+                  folder=self.shared)
         self.assertIn("Added", self.context())
 
 
@@ -296,7 +298,7 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual([name for name in files
                           if "Aprendizajes/Agentes" in name or name.startswith("agentes/")], [])
         template = (REPO / "vault-templates" / "Lecciones.md").read_text(encoding="utf-8").strip().splitlines()
-        self.assertEqual(template[-2], HEADER)
+        self.assertEqual(template[-2], TEMPLATE_HEADER)
         self.assertRegex(template[-1], r"^\|[\s:|-]+\|$")
 
 

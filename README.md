@@ -154,7 +154,7 @@ Without it, Claude says so and carries on with the harness's own pieces.
 `coder` and `qa` start every launch blank. When a failure of theirs is confirmed, Claude records it as a one-sentence lesson and tells you, without asking for approval. A hook gives each agent its own lessons at every launch, in every project. The harness ships only the mechanism: the lessons are yours and never enter this repository.
 
 - **Where:** `Aprendizajes/Agentes/<agent>.md` in the vault or, without a vault, `~/.config/claude-harness/agentes/<agent>.md`.
-- **Format:** a table `| Lección | Ámbito | Veces | Proyectos | Estado |`. `Ámbito` is `general` or a technology. Only `activa` rows are loaded; `reforzada` (already covered by a test, hook or rule) and `retirada` are not.
+- **Format:** a table `| Lección | Ámbito | Veces | Proyectos | Desde | Repetida | Estado |`. `Ámbito` is `general` or a technology. `Desde` is the day the lesson was added and `Repetida` the day of its last repeat (`—` if none); the agent receives neither. The old table without these two columns still loads. Only `activa` rows are loaded; `reforzada` (already covered by a test, hook or rule) and `retirada` are not.
 - **Limits:** the last 20 active lessons, within 4,000 characters.
 - **Repeats:** Claude proposes a reinforcement, which needs your approval.
 - A lesson that only applies to one project goes to that project's `CLAUDE.md`.
@@ -164,7 +164,8 @@ Without it, Claude says so and carries on with the harness's own pieces.
 To see whether `coder` and `qa` improve over time, Claude writes one row per pull request they worked on, with figures only, without asking for approval.
 
 - **Where:** `Aprendizajes/Agentes/Defectos.md` in the vault or, without a vault, `~/.config/claude-harness/agentes/Defectos.md`. It never enters this repository.
-- **Format:** a table `| Fecha | Proyecto | PR | coder | qa | Origen |`. Each agent's cell holds its blocking, important and minor defects (`0/2/1`); `—` means it did not work on that pull request.
+- **Format:** a table `| Fecha | Proyecto | PR | coder | qa | Halla | Rondas | Origen |`. Each agent's cell holds its blocking, important and minor defects (`0/2/1`); `—` means it did not work on that pull request.
+- **Who found them:** `Halla` splits `coder`'s blocking and important defects by who found them, in the order qa/review/designer/CI/user (`1/2/0/0/0`). `Rondas` is the number of review rounds (`0` if not reviewed). In `Halla`, `—` means `coder` did not work or it is unknown; in `Rondas`, unknown.
 - **What counts:** every confirmed defect in the code it wrote; for `qa`, those it let through that a test from the acceptance criteria would have caught, and its flawed tests.
 - **Zeros are written:** a clean pull request has its row, so a missing row means unknown.
 
