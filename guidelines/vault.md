@@ -27,7 +27,7 @@ Se cargan solo si hay un vault de Obsidian configurado. Su ruta está en el bloq
 | `Proyectos/claude-harness/Informes/<AAAA-MM-DD>/<HHMM>-<proyecto>.md` | En cada sesión, en cualquier proyecto. Ver «Informe de sesión». |
 | `Aprendizajes/Agentes/<agente>.md` | Al confirmar un fallo de `coder` o `qa`, con las reglas de `~/.claude/skills/router/agent-log.md`. |
 | `Aprendizajes/Agentes/Defectos.md` | Una fila por pull request con `coder` o `qa`, al acabar su revisión, con las reglas de `~/.claude/skills/router/agent-log.md`. |
-| `Aprendizajes/<tema>.md` | Solo si sirve para otro proyecto y ha costado descubrirlo. Ampliar la nota existente antes de crear otra. |
+| `Aprendizajes/<tema>.md` | Solo si sirve para otro proyecto y ha costado descubrirlo, o si algo salió mal. Ampliar la nota existente antes de crear otra. |
 
 - Al arrancar un proyecto, crear la ficha y las decisiones a partir de `Plantillas/` antes que el repositorio. Su `CLAUDE.md` apunta a la ficha.
 - Las carpetas se crean solo cuando hagan falta. Los ADR van a `Decisiones.md`.

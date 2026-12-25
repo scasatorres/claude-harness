@@ -21,7 +21,7 @@ Columns `Fecha | Proyecto | PR | coder | qa | Halla | Rondas | Origen`:
 
 - `Fecha`: the day the pull request was opened, `AAAA-MM-DD`; it never changes. `Proyecto`: the repository's name. `PR`: its `https` URL.
 - `coder` and `qa`: `bloqueante/importante/menor`, such as `0/2/1`. `0/0/0` if the agent worked and had no defect; `—` if it did not work on that pull request.
-- `Halla`: who found `coder`'s serious defects (blocking plus important), five figures in the order qa/revisión/designer/CI/usuario, such as `1/2/0/0/0`, that add up to them; `0/0/0/0/0` if `coder` has none serious; `—` if `coder` did not work or the data is unknown.
+- `Halla`: who found `coder`'s serious defects (blocking plus important), five figures in the order qa/revisión/designer/CI/usuario, such as `1/2/0/0/0`, that add up to them (main session: revisión); `0/0/0/0/0` if `coder` has none serious; `—` if `coder` did not work or the data is unknown.
 - `Rondas`: review rounds of the pull request, an integer; `0` if not reviewed, `—` if unknown.
 - `Origen`: `anotada`; `reconstruida` only for rows rebuilt from past sessions.
 

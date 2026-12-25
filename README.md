@@ -165,7 +165,7 @@ To see whether `coder` and `qa` improve over time, Claude writes one row per pul
 
 - **Where:** `Aprendizajes/Agentes/Defectos.md` in the vault or, without a vault, `~/.config/claude-harness/agentes/Defectos.md`. It never enters this repository.
 - **Format:** a table `| Fecha | Proyecto | PR | coder | qa | Halla | Rondas | Origen |`. Each agent's cell holds its blocking, important and minor defects (`0/2/1`); `—` means it did not work on that pull request.
-- **Who found them:** `Halla` splits `coder`'s blocking and important defects by who found them, in the order qa/review/designer/CI/user (`1/2/0/0/0`). `Rondas` is the number of review rounds (`0` if not reviewed). In both, `—` means unknown.
+- **Who found them:** `Halla` splits `coder`'s blocking and important defects by who found them, in the order qa/review/designer/CI/user (`1/2/0/0/0`). `Rondas` is the number of review rounds (`0` if not reviewed). In `Halla`, `—` means `coder` did not work or it is unknown; in `Rondas`, unknown.
 - **What counts:** every confirmed defect in the code it wrote; for `qa`, those it let through that a test from the acceptance criteria would have caught, and its flawed tests.
 - **Zeros are written:** a clean pull request has its row, so a missing row means unknown.
 
