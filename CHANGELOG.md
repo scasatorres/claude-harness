@@ -10,7 +10,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 
 ### Qué tienes que hacer
 
-- Nada. Los proyectos que ya tienes no cambian hasta que vuelvas a planificar algo de eso en ellos.
+- Nada. Los proyectos que ya tienes no cambian hasta que vuelvas a planificar o tocar algo de eso en ellos.
 
 ## 1.30.0 - 2026-12-25
 

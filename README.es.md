@@ -37,7 +37,7 @@ Es la ruta de una funcionalidad. Los arreglos pequeños se hacen directamente, s
 
 | Carpeta | Contenido |
 | --- | --- |
-| `guidelines/` | Normas cargadas en cada sesión; `deploy.md` (despliegue y lista de seguridad) solo al planificar algo que la necesite. |
+| `guidelines/` | Normas cargadas en cada sesión; `deploy.md` (despliegue y lista de seguridad) solo al planificar o tocar lo que cubre. |
 | `claude/` | Subagentes, skills y hooks. |
 | `installer/`, `install.sh` | Instalar, comprobar, actualizar y desinstalar. |
 | `git/hooks/` | `commit-msg`, y `pre-push` para el vault. |

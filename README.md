@@ -37,7 +37,7 @@ This is the route of a feature. Small fixes are done directly, without plan mode
 
 | Folder | Content |
 | --- | --- |
-| `guidelines/` | Rules loaded in every session; `deploy.md` (deployment and security checklist) only when planning something that needs it. |
+| `guidelines/` | Rules loaded in every session; `deploy.md` (deployment and security checklist) only when planning or touching what it covers. |
 | `claude/` | Subagents, skills and hooks. |
 | `installer/`, `install.sh` | Install, status, update and uninstall. |
 | `git/hooks/` | `commit-msg`, and `pre-push` for the vault. |
