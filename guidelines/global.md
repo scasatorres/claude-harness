@@ -134,7 +134,7 @@ Normas:
 ## 13. Mantenimiento
 
 - Pedir permiso antes de cambiar estas pautas. Los cambios se hacen en el repositorio de `claude-harness`, cuya ruta está en `~/.claude/CLAUDE.md`.
-- Si algo sale mal o casi, la sesión principal lo anota ya, sin pedirlo, en `Aprendizajes/<tema>.md` (sin vault, en el `CLAUDE.md` del proyecto). A las pautas, si repite; mejor test o hook.
+- Si algo sale mal o casi sin registro propio, la sesión principal lo anota, sin pedirlo, en `Aprendizajes/<tema>.md` (sin vault, en un `CLAUDE.md` propio). Norma, si repite; mejor test o hook.
 
 ## 14. Producto y diseño
 

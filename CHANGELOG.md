@@ -12,7 +12,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 ### Mejoras
 
 - Cada tarea carga menos instrucciones: las reglas para anotar lecciones y defectos se leen solo cuando Claude va a anotar algo.
-- Cuando algo sale mal o casi, Claude lo anota en tu vault sin que se lo pidas, y lo convierte en norma solo si se repite.
+- Cuando algo sale mal o casi, Claude lo anota sin que se lo pidas, en tu vault o, si no tienes, en el `CLAUDE.md` de un proyecto tuyo, y lo convierte en norma solo si se repite.
 
 ### Qué tienes que hacer
 
