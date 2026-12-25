@@ -2,6 +2,12 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.28.0 - 2026-12-25
+
+### Mejoras
+
+- Las tareas automáticas de GitHub que prepare Claude se cortan a los 10 minutos en vez de poder seguir colgadas durante horas. Si una necesita más, llevará su propio límite con el motivo.
+
 ## 1.27.0 - 2026-12-25
 
 ### Novedades

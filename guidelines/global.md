@@ -103,6 +103,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Escribir tests para la lógica importante, sin exigir un porcentaje de cobertura.
 - Ejecutar solo los tests que el cambio puede romper. Si no cambia nada que un test o el programa lea, no ejecutar tests. La batería completa, cuando cambie código.
 - Si el cambio es solo de documentación (README, `CHANGELOG.md`, notas, `CLAUDE.md` o pautas; las skills y los agentes no cuentan), no ejecutar ningún test, aunque alguno lea esos archivos. Tampoco tras fusionar `main` o resolver conflictos, si lo que aporta la rama sigue siendo solo documentación: basta la CI del pull request.
+- Todo job de GitHub Actions lleva `timeout-minutes: 10`. Si uno necesita más, se le pone su límite y se explica el motivo en un comentario a su lado. En un proyecto sin límite, añadirlo la próxima vez que se toque su CI.
 
 ## 10. Pedir permiso antes de
 
