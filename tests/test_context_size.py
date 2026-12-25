@@ -172,7 +172,8 @@ class InstallerTest(ContextCase):
 class WordCapTest(unittest.TestCase):
     """What every session loads must not keep growing."""
 
-    CAPS = {"guidelines/global.md": 2305, "guidelines/vault.md": 732, "claude/skills/router/SKILL.md": 2021}
+    CAPS = {"guidelines/global.md": 2305, "guidelines/vault.md": 732, "claude/skills/router/SKILL.md": 1392,
+            "claude/skills/router/agent-log.md": 799}
 
     def test_the_texts_stay_within_their_cap(self):
         for name, cap in self.CAPS.items():

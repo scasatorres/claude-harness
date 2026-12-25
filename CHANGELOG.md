@@ -2,6 +2,21 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.30.0 - 2026-12-25
+
+### Novedades
+
+- Cada lección de los agentes guarda ahora cuándo se añadió y cuándo se repitió por última vez, para ver si siguen cometiendo el mismo fallo.
+- El registro de defectos apunta, además, quién encontró los defectos graves del código (las pruebas, la revisión, el diseñador, la CI o tú) y cuántas rondas de revisión hizo falta en cada pull request.
+
+### Mejoras
+
+- Cada tarea carga menos instrucciones: las reglas para anotar lecciones y defectos se leen solo cuando Claude va a anotar algo.
+
+### Qué tienes que hacer
+
+- Nada. Tus notas actuales siguen funcionando y Claude les añade las columnas nuevas la próxima vez que escriba en ellas; lo que no se sepa queda como «—».
+
 ## 1.29.0 - 2026-12-25
 
 ### Mejoras
