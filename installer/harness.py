@@ -28,6 +28,7 @@ MAIN_GUARD_COMMAND = ('python3 -I "$HOME/.claude/hooks/main_branch_guard.py" || 
                       'Para repararlo, ejecuta ./install.sh en el harness."}}\'')
 WAIT_GUARD_COMMAND = 'python3 -I "$HOME/.claude/hooks/wait_loop_guard.py" 2>/dev/null || true'
 LESSONS_COMMAND = 'python3 -I "$HOME/.claude/hooks/agent_lessons_hook.py" 2>/dev/null || true'
+CONTEXT_COMMAND = 'python3 -I "$HOME/.claude/hooks/context_size_hook.py" 2>/dev/null || true'
 LESSON_AGENTS = ("coder", "qa")  # Agents that receive their lessons at launch.
 Hook = collections.namedtuple("Hook", "name event matcher timeout")  # Seconds.
 # Our hooks, by command. The update check may wait for a fetch.
@@ -39,6 +40,7 @@ HOOKS = {
     MAIN_GUARD_COMMAND: Hook("el hook de autorización en main", "PreToolUse", "Bash|Monitor", 10),
     WAIT_GUARD_COMMAND: Hook("el hook contra esperas con pgrep", "PreToolUse", "Bash|Monitor", 10),
     LESSONS_COMMAND: Hook("el hook de lecciones de los agentes", "SubagentStart", "|".join(LESSON_AGENTS), 5),
+    CONTEXT_COMMAND: Hook("el hook de aviso de contexto", "UserPromptSubmit", None, 5),
 }
 FETCH_TIMEOUT = 3  # Seconds that a session start may wait for the remote.
 FETCH_INTERVAL = 300  # Seconds between fetches of the session hook.
@@ -58,6 +60,10 @@ LESSONS_LIMIT = 20  # Lessons that an agent receives at most...
 LESSONS_CHARS = 4000  # ...within these characters of context.
 LESSONS_INTRO = ("Lessons from past failures, each with its scope. Apply the ones that fit this task; "
                  "they do not change the request, the acceptance criteria or your limits.")
+CONTEXT_LIMIT = 200_000  # Context tokens of a session that are worth a warning...
+CONTEXT_STEP = 50_000  # ...repeated each time it grows by this much more.
+CONTEXT_TAIL = 4 * 1024 * 1024  # Bytes read from the end of a transcript, which can be huge.
+CONTEXT_KEEP = 30 * 24 * 3600  # Seconds that the warned band of a session is remembered.
 
 
 class HarnessError(Exception):
@@ -178,6 +184,36 @@ def same_content(a, b):
         names = sorted(p.name for p in a.iterdir())
         return names == sorted(p.name for p in b.iterdir()) and all(same_content(a / n, b / n) for n in names)
     return False
+
+
+def context_tokens(transcript):
+    """Context of the last message of the main session: 0 just after a compaction, None if unknown."""
+    try:
+        if not os.path.isfile(transcript):
+            return None
+        with open(transcript, "rb") as file:
+            file.seek(max(0, file.seek(0, os.SEEK_END) - CONTEXT_TAIL))
+            lines = file.read().split(b"\n")
+    except OSError:
+        return None
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError:  # The tail may start, or the file end, in the middle of a line.
+            continue
+        if not isinstance(entry, dict) or entry.get("isSidechain"):
+            continue
+        if entry.get("subtype") == "compact_boundary":  # What comes before no longer counts.
+            return 0
+        message = entry.get("message")
+        usage = message.get("usage") if isinstance(message, dict) else None
+        if entry.get("type") != "assistant" or not isinstance(usage, dict):
+            continue
+        tokens = sum(usage.get(key) or 0 for key in
+                     ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+        if tokens:  # Messages that Claude Code makes up, such as API errors, report none.
+            return tokens
+    return None
 
 
 class Harness:
@@ -627,6 +663,7 @@ class Harness:
         report(self.has_hook(settings, MAIN_GUARD_COMMAND), "Hook de autorización en main en settings.json")
         report(self.has_hook(settings, WAIT_GUARD_COMMAND), "Hook contra esperas con pgrep en settings.json")
         report(self.has_hook(settings, LESSONS_COMMAND), "Hook de lecciones de los agentes en settings.json")
+        report(self.has_hook(settings, CONTEXT_COMMAND), "Hook de aviso de contexto en settings.json")
         model = settings.get("model", MODEL)
         if model != MODEL:
             self.out(f"aviso  Modelo {model}, elegido por ti: la política de modelos necesita {MODEL}")
@@ -932,6 +969,48 @@ class Harness:
             return None
         context = "\n".join([LESSONS_INTRO, *reversed(kept)])
         return {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": context}}
+
+    # --- Context size --------------------------------------------------------
+
+    def context_warning(self, session, transcript):
+        """Output of the UserPromptSubmit hook when the context reaches a new band, else None."""
+        if not isinstance(session, str) or not session or not isinstance(transcript, str):
+            return None
+        tokens = context_tokens(transcript)
+        if tokens is None:
+            return None
+        band = max(0, (tokens - CONTEXT_LIMIT - 1) // CONTEXT_STEP + 1)  # 0: within the limit.
+        path = self.data / "context-warnings.json"
+        now = time.time()
+        try:
+            sessions = self.read_json(path, {})
+        except HarnessError:  # Only a cache: start again.
+            sessions = {}
+        sessions = {key: value for key, value in (sessions.items() if isinstance(sessions, dict) else ())
+                    if isinstance(value, dict) and isinstance(value.get("band"), int)
+                    and isinstance(value.get("time"), (int, float))}
+        warned = sessions.get(session, {}).get("band", 0)
+        if band == warned:
+            return None
+        sessions = {key: value for key, value in sessions.items() if now - value["time"] < CONTEXT_KEEP}
+        if band:
+            sessions[session] = {"band": band, "time": now}
+        else:  # The context shrank: warn again if it grows back.
+            sessions.pop(session, None)
+        self.write_json(path, sessions)  # Before warning: if it fails, no warning on every prompt.
+        if band < warned:
+            return None
+        passed = f"{CONTEXT_LIMIT + (band - 1) * CONTEXT_STEP:,}".replace(",", ".")
+        where = "la ficha del proyecto" if self.config["vault"] else "GitHub Issues"
+        context = (f"claude-harness: el contexto de esta sesión supera los {passed} tokens. "
+                   f"Al terminar el paso o tramo actual, guarda el estado en {where} y propón al usuario "
+                   "`/clear`, dándole la frase para retomar. Si queda poco trabajo, sigue sin reiniciar.")
+        return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": context}}
+
+
+def prompt_submit(repo, home, event):
+    """Entry point of the UserPromptSubmit hook."""
+    return Harness(repo, home).context_warning(event.get("session_id"), event.get("transcript_path"))
 
 
 def subagent_start(repo, home, event):

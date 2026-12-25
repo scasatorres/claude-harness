@@ -2,6 +2,22 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.27.0 - 2026-12-25
+
+### Novedades
+
+- Cuando una conversación se hace muy larga (más de 200.000 tokens de contexto), Claude te propone guardar el estado del proyecto y seguir en una conversación limpia con `/clear`, con la frase para retomar. Si queda poco trabajo, sigue sin reiniciar.
+
+### Mejoras
+
+- Los informes de sesión ya no incluyen la tabla de uso, que costaba tokens calcular.
+- La ficha de cada proyecto se mantiene corta, para retomar gastando menos.
+
+### Qué tienes que hacer
+
+- Actualiza con `./install.sh update` y abre una sesión nueva de Claude Code.
+- Si quieres seguir viendo el uso por sesión, míralo en los registros de Claude Code o en un panel como `harness-dashboard`.
+
 ## 1.26.0 - 2026-12-25
 
 ### Novedades
