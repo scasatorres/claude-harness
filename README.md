@@ -265,10 +265,10 @@ It adds to the vault the missing folders and templates and links to the guidelin
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests
+python3 tests/run.py
 ```
 
-The tests use a temporary home folder. The contribution rules are in `CLAUDE.md`.
+It runs the `unittest` suite in parallel and prints only the failures and a summary. The tests use a temporary home folder. The contribution rules are in `CLAUDE.md`.
 
 ## Licence
 

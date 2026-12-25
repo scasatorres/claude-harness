@@ -265,10 +265,10 @@ Añade al vault las carpetas y plantillas que falten y enlaces a las pautas, que
 ## Desarrollo
 
 ```bash
-python3 -m unittest discover -s tests
+python3 tests/run.py
 ```
 
-Los tests usan una carpeta de usuario temporal. Las normas para contribuir están en `CLAUDE.md`.
+Ejecuta en paralelo la batería de `unittest` y muestra solo los fallos y un resumen. Los tests usan una carpeta de usuario temporal. Las normas para contribuir están en `CLAUDE.md`.
 
 ## Licencia
 
