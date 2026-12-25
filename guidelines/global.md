@@ -33,7 +33,7 @@ Todo proyecto tiene `CHANGELOG.md` desde el principio; si a uno existente le fal
 
 Todo proyecto propio (no los de terceros a los que solo se contribuye) tiene un `README.md` vivo, escrito como un CV técnico que lo vende: el problema que resuelve, lo que demuestra técnicamente, la arquitectura, las decisiones con su motivo y cómo instalarlo y usarlo. Si falta, crearlo con la primera tarea, en el idioma del proyecto. Todo cambio relevante del proyecto (funcionalidad, arquitectura, tecnologías, decisiones, instalación o uso) lo actualiza en el mismo pull request, en los idiomas que tenga. Afirmar solo lo que el proyecto ya cumple, sin datos privados.
 
-Antes de planificar un despliegue, una API, una base de datos o un servicio de pago, leer `guidelines/deploy.md` del repositorio del harness.
+Antes de planificar o tocar un despliegue, una API, una base de datos, un login, entradas externas o un servicio de pago, leer `guidelines/deploy.md` del repositorio del harness.
 
 Si hay un vault configurado, seguir además las «Pautas del vault».
 

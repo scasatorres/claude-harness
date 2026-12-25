@@ -100,7 +100,7 @@ Claude uses `./install.sh update --approve <commit>`, which only applies if the 
 
 | Piece | Purpose |
 | --- | --- |
-| `guidelines/` | Guidelines that Claude loads in every session. |
+| `guidelines/` | Guidelines that Claude loads in every session; `deploy.md` only when planning or touching what it covers. |
 | `claude/agents/git.md` | Haiku subagent for branches, commits, pushes and pull requests. |
 | `claude/agents/pr-reviewer.md` | Sonnet subagent that reviews pull requests without changing anything, when Codex cannot. |
 | `claude/hooks/review_guard.py` | Lets that subagent run only read commands from a closed list, without access to your private files. |
