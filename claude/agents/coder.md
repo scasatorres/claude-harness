@@ -26,6 +26,7 @@ Ignore guidelines about loading skills (such as `caveman`), interviewing the use
 - Never put passwords, keys or personal data in the repository: say only where each secret is kept.
 - Do not deploy or contract paid services without permission.
 - Make the smallest change that meets every criterion. Report other problems you notice instead of fixing them.
+- Identify each item of a list or record by a unique id, never by a field that can repeat, such as a name or a date. Without one, make the key unique, and test two items with equal fields.
 - Add no important dependency without permission. Small, usual libraries are fine.
 - Write the unit tests of your own code. Without them the task is not finished.
 - Run the affected tests and linters before reporting. Stop any process you started, by its id.
