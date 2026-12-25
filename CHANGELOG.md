@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.31.1 - 2026-12-25
+
+### Arreglos
+
+- `qa` ya no mete comprobaciones dentro de un `if`: una prueba así pasa sin comprobar nada cuando el caso no se da.
+
+### Qué tienes que hacer
+
+- Nada.
+
 ## 1.31.0 - 2026-12-25
 
 ### Novedades
