@@ -175,7 +175,7 @@ To see whether `coder` and `qa` improve over time, Claude writes one row per pul
 3. An idea you bring yourself does not go through `/pm`: it is shaped directly, with the critic only if you ask.
 4. Once the idea is approved, Claude chains the plan, the design if needed, the coding, the tests, the comparison and the pull request, and only stops for your approvals. If the idea is split into several deliveries, each has its own pull request and the next one waits until you merge the previous one.
 5. For new screens or flows, Claude (or you with `/design`) makes mockups in `docs/design/` and opens them in the browser. In a project's first design you choose between two or three visual directions, which are kept in `DESIGN.md`.
-6. Serious differences between what was built and the mockup are fixed automatically; you decide on the minor ones.
+6. Serious differences between what was built and the mockup are fixed automatically; minor ones are listed in the pull request.
 
 With a vault, `docs/design/` is not versioned: approved mockups are copied to the vault. Without a vault, they are versioned without the screenshots. `DESIGN.md` is always versioned.
 
@@ -232,7 +232,11 @@ The `pr-reviewer` subagent cannot read the hidden files and folders of your home
 
 ### Security review
 
-Optional, with the `/security-review` skill that comes with Claude Code. Claude asks before launching it, and only if the pull request touches authentication, permissions, personal data, payments, external input, secrets, dependencies, CI or hooks. You can also ask for it with `/pr-review --security <number>`. It does not replace the normal review.
+With the `/security-review` skill that comes with Claude Code. Claude runs it, without asking, when the pull request touches authentication, permissions, personal data, payments, external input, secrets, dependencies, CI or hooks. You can also ask for it with `/pr-review --security <number>`. It does not replace the normal review.
+
+## Push and pull requests
+
+Approving a plan or asking for a fix authorises Claude to push that task's branch and open its pull request. You still merge. Claude asks first if the diff touches `.github/workflows/`, the repository is not yours, you said not to push, or GitHub push protection for secrets is not on. Push protection only recognises known secret formats: it does not catch personal data.
 
 ## Obsidian vault (optional)
 

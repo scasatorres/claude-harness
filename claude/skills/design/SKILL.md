@@ -13,7 +13,7 @@ Delegate it to the `designer` subagent with the Agent tool. Do not design it you
 3. Relay its questions and directions, and delegate again with the answers.
 4. Open the mockups in the user's browser (`open` on macOS, `xdg-open` on Linux) and, if the project has Playwright, open too the screenshots at 375 and 1280 px from `docs/design/<feature>/.screens/`.
 5. The user approves the mockup before `coder` starts. Give `coder` and `qa` the path of the approved mockup, and `coder` also `DESIGN.md`.
-6. After comparing: serious differences (they break the design or the use) go to `coder` without asking, within the two `coder`-`qa` rounds; list the minor ones for the user to decide.
+6. After comparing: serious differences (they break the design or the use) go to `coder` without asking, within the two `coder`-`qa` rounds; list the minor ones in the pull request, without stopping.
 
 ## Where mockups live
 

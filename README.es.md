@@ -175,7 +175,7 @@ Para ver si `coder` y `qa` mejoran con el tiempo, Claude anota una fila por cada
 3. Una idea que traigas tú no pasa por `/pm`: se perfila directamente, con crítico solo si lo pides.
 4. Aprobada la idea, Claude encadena el plan, el diseño si hace falta, la programación, las pruebas, la comparación y el pull request, y solo se detiene para tus aprobaciones. Si la idea se parte en varias entregas, cada una tiene su pull request y la siguiente espera a que fusiones la anterior.
 5. Para pantallas o flujos nuevos, Claude (o tú con `/design`) hace maquetas en `docs/design/` y te las abre en el navegador. En el primer diseño de un proyecto eliges entre dos o tres direcciones visuales, que quedan en `DESIGN.md`.
-6. Las diferencias graves entre lo construido y la maqueta se corrigen solas; las menores las decides tú.
+6. Las diferencias graves entre lo construido y la maqueta se corrigen solas; las menores se listan en el pull request.
 
 Con vault, `docs/design/` no se versiona: las maquetas aprobadas se copian al vault. Sin vault, se versionan sin las capturas. `DESIGN.md` se versiona siempre.
 
@@ -232,7 +232,11 @@ El subagente `pr-reviewer` no puede leer las carpetas y archivos ocultos de tu c
 
 ### Revisión de seguridad
 
-Opcional, con la skill `/security-review` que trae Claude Code. Claude pregunta antes de lanzarla, y solo si el pull request toca autenticación, permisos, datos personales, pagos, entradas externas, secretos, dependencias, CI o hooks. También puedes pedirla con `/pr-review --security <número>`. No sustituye a la revisión normal.
+Con la skill `/security-review` que trae Claude Code. Claude la lanza, sin preguntar, cuando el pull request toca autenticación, permisos, datos personales, pagos, entradas externas, secretos, dependencias, CI o hooks. También puedes pedirla con `/pr-review --security <número>`. No sustituye a la revisión normal.
+
+## Push y pull requests
+
+Aprobar un plan o pedir un arreglo autoriza a Claude a subir la rama de esa tarea y abrir su pull request. La fusión sigue siendo tuya. Claude pregunta antes si el diff toca `.github/workflows/`, el repositorio no es tuyo, has dicho que no suba o la protección de secretos al subir de GitHub no está activa. Esa protección solo reconoce formatos de secreto conocidos: no detecta datos personales.
 
 ## Vault de Obsidian (opcional)
 

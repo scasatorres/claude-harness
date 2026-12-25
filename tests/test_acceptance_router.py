@@ -220,7 +220,7 @@ class Texts(unittest.TestCase):
                 ("user idea", r"skips `pm`: `grilling` \(`idea-critic` only if asked\).*`Ideas\.md` as `aprobada`"),
                 ("chain", r"`grilling` → `designer` if needed → `coder` → `qa` → `designer` compares once → "
                           r"pull request"),
-                ("stops", r"\(idea, plan, mockup, push or pull request\).*permissions and limits"),
+                ("stops", r"\(idea, plan, mockup\).*permissions and limits"),
                 ("current step", r"current step in `Ideas\.md`"),
                 ("designer scope", r"`designer` only for new screens or flows.*`DESIGN\.md`"),
                 ("design shortcut", r"`/design`"),
