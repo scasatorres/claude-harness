@@ -113,6 +113,7 @@ Claude usa `./install.sh update --approve <commit>`, que solo aplica si el remot
 | `claude/hooks/update_check_hook.py` | Avisa al iniciar la sesión de las versiones sin instalar. |
 | `claude/hooks/review_reminder_hook.py` | Con vault, recuerda una vez al día que toca revisar el harness: a los 14 días de la línea `Última revisión: AAAA-MM-DD` de `Proyectos/claude-harness/Roadmap.md`, o con 10 informes de sesión desde esa fecha. |
 | `claude/hooks/agent_lessons_hook.py` | Entrega a `coder` y `qa`, en cada lanzamiento, las lecciones aprendidas de sus fallos. |
+| `claude/hooks/context_size_hook.py` | Cuando la conversación pasa de 200.000 tokens de contexto (y cada 50.000 más), pide a Claude que al acabar el paso guarde el estado y te proponga `/clear`. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
 | `claude/hooks/main_branch_guard.py` | Te pide autorización antes de cada commit o push a `main` o `master`, salvo en el vault, y antes de las escrituras de `gh` que los cambian o les quitan la protección. Revisa los comandos de las herramientas Bash y Monitor. |
 | `claude/hooks/wait_loop_guard.py` | Bloquea los bucles que esperan a un proceso con `pgrep -f`, que pueden verse entre sí y no terminar nunca. |

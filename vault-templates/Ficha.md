@@ -20,6 +20,10 @@ Qué problema resuelve y para quién.
 
 ## Enlaces
 
+## Estado
+
+Dónde está el proyecto, en dos o tres líneas. La ficha no pasa de 60 líneas: lo terminado va al diario.
+
 ## Próximos pasos
 
 - [ ]
