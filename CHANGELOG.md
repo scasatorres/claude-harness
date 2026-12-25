@@ -6,7 +6,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 
 ### Novedades
 
-- Al pedir que retome un trabajo anterior, el asistente lee la ficha, el diario, los registros de aquella sesión y el estado del pull request, y repite el paso que quedó a medias.
+- Al pedir que retome un trabajo anterior, el asistente lee la ficha, el diario, los registros de aquella sesión y el estado del pull request, comprueba qué llegó a hacerse y sigue desde el primer paso pendiente.
 
 ### Qué tienes que hacer
 
