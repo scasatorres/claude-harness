@@ -7,6 +7,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 ### Correcciones
 
 - `qa` ya no mete comprobaciones dentro de un `if`: una prueba así pasa sin comprobar nada cuando el caso no se da.
+- Una lección reforzada que vuelve a fallar pasa otra vez a activa, para que se vea que el refuerzo no ha bastado.
 
 ### Qué tienes que hacer
 

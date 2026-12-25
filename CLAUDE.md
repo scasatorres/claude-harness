@@ -9,6 +9,8 @@ Instalador y configuración global de Claude Code. Lee `README.md` para la estru
 - **Tests:** `python3 tests/run.py` (en paralelo; solo muestra los fallos y un resumen). Usan una carpeta de usuario temporal; nunca ejecutes el instalador contra la real para probar.
 - **Topes de palabras:** los textos que carga Claude tienen uno (`tests/test_context_size.py`). Sin margen, mueve a otro archivo, sin reescribirlo, lo que solo necesitan algunos casos; no comprimas ni toques reglas ajenas. Subir un tope requiere permiso del usuario.
 - **Compatibilidad:** Python 3.9, sin dependencias, macOS y Linux.
+- **Textos con tope:** si un tope o un test impide añadir algo, no reescribas texto ajeno para que quepa: para y dilo.
+- **Dos idiomas:** las dos versiones de un documento afirman lo mismo, también el significado de cada símbolo.
 - **Hooks que leen comandos:** parten del análisis de shell de `claude/hooks/role_guard.py`, no de expresiones regulares nuevas.
 - **`third_party/`:** no se edita. Consulta `third_party/README.md` para actualizar.
 - Si hay un vault configurado, la ficha está en `Proyectos/claude-harness/Ficha.md`.
