@@ -177,6 +177,7 @@ class WordCapTest(unittest.TestCase):
         "guidelines/vault.md": 732,
         "claude/skills/router/SKILL.md": 1392,
         "claude/skills/router/agent-log.md": 810,
+        "claude/skills/router/slices.md": 560,
         "claude/agents/coder.md": 760,
         "claude/agents/designer.md": 410,
         "claude/agents/git.md": 1590,

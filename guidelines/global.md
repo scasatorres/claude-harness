@@ -55,13 +55,13 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - En todos los proyectos, los cambios llegan a `main` o `master` solo con un pull request fusionado. Un commit o push directo es excepcional y requiere autorización explícita del usuario para cada operación. Excepciones permanentes: el vault y la que un proyecto tenga escrita en su propio `CLAUDE.md`. El diálogo del hook es esa autorización: no preguntar antes en la conversación. Si `~/.claude/settings.json` no menciona `main_branch_guard`, no hay diálogo: pedirla en la conversación. Ejecutar commit y push por separado; al delegarlo, nombrar `main` en el encargo.
 - Las ramas fusionadas y sus worktrees se limpian automáticamente, sin pedir permiso, con `~/.claude/skills/git/clean_branches.py`, que solo borra tras comprobar en GitHub que el PR se fusionó. Se ejecuta al iniciar sesión; lanzarlo también (con el subagente `git`) cuando el usuario diga que ha fusionado un PR. No borrar a mano lo que conserve.
 - Todo repositorio nuevo de GitHub se crea con squash como única opción de fusión y borrado automático de las ramas fusionadas: `gh repo edit <propietario>/<repo> --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge`. Después, proteger su rama por defecto con un ruleset: pull request con 0 aprobaciones y solo squash, sin push forzado ni borrado, y el rol de administrador como único bypass (orden en `~/.claude/agents/git.md`). En el plan gratuito de GitHub solo funciona en repositorios públicos: en los privados la única barrera es el hook, y hay que decirlo.
-- Aprobar un plan o pedir un arreglo autoriza el push de la rama de esa tarea y abrir su pull request: hacerlo y avisar. Preguntar antes si el diff toca `.github/`, el push o el pull request despliegan algo, el repositorio es de terceros, el usuario ha dicho que no se suba o la protección de secretos al subir no está activa (`gh api repos/<propietario>/<repo> --jq .security_and_analysis.secret_scanning_push_protection.status` distinto de `enabled`). Forzar el push siempre requiere permiso. Cada permiso vale una vez.
+- Aprobar un plan o pedir un arreglo autoriza el push de la rama de esa tarea y abrir su pull request: hacerlo y avisar. En autónomo, los de todos sus cortes. Preguntar antes si el diff toca `.github/`, el push o el pull request despliegan algo, el repositorio es de terceros, el usuario ha dicho que no se suba o la protección de secretos al subir no está activa (`gh api repos/<propietario>/<repo> --jq .security_and_analysis.secret_scanning_push_protection.status` distinto de `enabled`). Forzar el push siempre requiere permiso. Cada permiso vale una vez.
 - Los pull requests siguen la plantilla del proyecto o, si no tiene, la común del harness. Al delegar uno, pasar los criterios de aceptación del corte que entrega, los tests, las comprobaciones manuales, lo no probado y los riesgos.
 - El hook `~/.config/git/hooks/commit-msg` rechaza los mensajes incorrectos. Se instala solo al crear o clonar repositorios; en uno ya existente, ejecutar `git init` dentro. No saltárselo con `--no-verify`.
 
 ## 6. Commits y pull requests
 
-- Una rama por tarea, creada desde `main` actualizado: `feat/password-reset`. Sin commits directos a `main` o `master` (sección 5), tampoco el primero de un repositorio.
+- Una rama por tarea, creada desde `main` actualizado (en autónomo, desde el corte anterior): `feat/password-reset`. Sin commits directos a `main` o `master` (sección 5), tampoco el primero de un repositorio.
 - Los pull requests se fusionan con "squash and merge".
 - Usar siempre commits semánticos (Conventional Commits): `tipo(ámbito opcional): descripción`, en inglés e imperativo. Ejemplo: `feat(auth): add password reset`.
 - Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `style`, `build`, `ci`, `chore` y `revert`. Marcar los cambios incompatibles con `!` o con `BREAKING CHANGE:` en el pie.
@@ -74,7 +74,7 @@ Si hay un vault configurado, seguir además las «Pautas del vault».
 - Los tests que no pasan por errores de la aplicación vuelven a `coder`. Como mucho dos ciclos `coder`-`qa`; después, parar y consultar al usuario.
 - De las diferencias con la maqueta, las graves (rompen el diseño o el uso) vuelven a `coder` sin preguntar, dentro de esos dos ciclos; las menores se listan en el pull request, sin parar.
 - En proyectos web, los tests de navegador usan Playwright, viven en el proyecto y corren también en GitHub Actions. Instalarlo requiere permiso en cada proyecto.
-- Las funcionalidades se planifican en cortes verticales, un pull request por corte y uno tras otro (regla en la skill `router`).
+- Las funcionalidades se planifican en cortes verticales, un pull request por corte y uno tras otro (regla en la skill `router`). En autónomo, encadenados, sin esperar cada fusión.
 - El usuario puede lanzarlos con `/code` y `/qa`.
 
 ## 8. Revisar pull requests
@@ -138,4 +138,4 @@ Normas:
 
 ## 14. Producto y diseño
 
-- La cadena de ideas, diseño, programación y pruebas está en la skill `router`, con las skills `pm` y `design`. Solo se detiene para las aprobaciones (idea, plan, maqueta), la espera a que se fusione un corte y ante los permisos y límites de estas pautas.
+- La cadena de ideas, diseño, programación y pruebas está en la skill `router`, con las skills `pm` y `design`. Solo se detiene para las aprobaciones (idea, plan, maqueta), la espera a que se fusione un corte (salvo en autónomo) y ante los permisos y límites de estas pautas.
