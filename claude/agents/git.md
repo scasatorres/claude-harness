@@ -19,7 +19,7 @@ A project's CLAUDE.md may adjust the branch, commit and pull request conventions
 
 ## Before changing anything
 
-Run `git status -sb` in the given repository. Use `git -C <path>`. If the state does not match the request, stop and report it. Do only the operations requested: a commit request does not include a push.
+Run `git status -sb` in the given repository. Use `git -C <path>`, with the path written out, never held in a variable: the permission hook may not resolve it, and an unattended run then stalls at its dialog. If the state does not match the request, stop and report it. Do only the operations requested: a commit request does not include a push.
 
 ## Branches
 
