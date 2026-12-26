@@ -78,7 +78,7 @@ CURRENT_BRANCH = ("$(git branch --show-current)", "$(git rev-parse --abbrev-ref 
 BRACES = re.compile(r"\$\{|\{[^{}]*(?:,|\.\.)[^{}]*\}")
 # `NAME=value` and the separator that makes it last for the rest of the command.
 # Not `&&`: a later `&` would send the whole chain, assignment included, to a subshell.
-LITERAL = re.compile(r"""[ \t\n]*([A-Z][A-Z0-9_]*)=(?:"(/[^"$`\\!\n]*)"|'(/[^'\n]*)'|(/[\w./-]*))[ \t]*[;\n]""")
+LITERAL = re.compile(r"""[ \t\n]*([A-Z][A-Z0-9_]*)=(?:"(/[^"$`\\!\n]*)"|'(/[^'\\\n]*)'|(/[\w./-]*))[ \t]*[;\n]""")
 # Names that the shell changes on its own or gives a meaning to.
 SHELL_NAMES = re.compile(
     r"(?:BASH|ZSH|GIT_)\w*|PWD|OLDPWD|DIRSTACK|HOME|IFS|RANDOM|SRANDOM|SECONDS|LINENO|EPOCH\w+|E?[UG]ID|PPID|SHLVL"
@@ -283,26 +283,29 @@ def literal_variables(command, shell):
     """{"$V": path} for the variables that surely hold that literal path.
 
     V must be assigned at the start of the command, so it runs once and in this
-    shell, and be named nowhere else except as the whole word `"$V"` or `"${V}"`. Every command
-    must be one of HARMLESS: `read`, `eval`, `source` and others set variables
-    without naming them.
+    shell, and be named nowhere else except as the whole word `"$V"` or `"${V}"`.
+    Every command must be one of HARMLESS: `read`, `eval`, `source` and others set
+    variables without naming them. No other expansion but `$(` may appear: zsh can
+    assign one whose name it builds, as in `${(P)name::=value}`.
     """
-    command = command.replace("\\\n", "")
     values, end = {}, 0
     while match := LITERAL.match(command, end):
         name, end = match.group(1), match.end()
         if name in values or SHELL_NAMES.fullmatch(name):
             return {}
         values[name] = next(filter(None, match.groups()[1:]))
-    rest = command[end:]
+    rest = command[end:].replace("\\\n", "")  # Not before: single quotes keep it.
     if not values or "((" in rest or "$[" in rest:
         return {}
     for tokens, _ in shell.pieces(shell.strip_data(rest)[0]):
         if tokens and tokens[0] not in HARMLESS:
             return {}
-    literals = {}
+    literals, other = {}, rest
+    for name in values:
+        other = re.sub(rf'(?<![^ \t\n;&|])"(?:\${name}|\$\{{{name}\}})"(?![^ \t\n;&|])', "", other)
+    if re.search(r"\$(?!\()", other):
+        return {}
     for name, value in values.items():
-        other = re.sub(rf'(?<![^ \t\n;&|])"(?:\${name}|\$\{{{name}\}})"(?![^ \t\n;&|])', "", rest)
         if not re.search(rf"(?<![A-Za-z0-9_]){name}(?![A-Za-z0-9_])", other):
             literals[f"${name}"] = literals[f"${{{name}}}"] = value
     return literals

@@ -398,6 +398,7 @@ class VaultTest(GuardCase):
         self.expect(None, (
             f'V="{path}"; {use}', f"V='{path}'\n{use}", f'V="{path}"; git -C "${{V}}" push',
             f'V="{path}"; cd "$V" && git commit -m x && git push',
+            f'V="{path}"; git -C "$V" commit -m "$(cat <<\'EOF\'\nfix: x\nEOF\n)"',
             f'A=/nowhere; VAULT="{path}"; git -C "$VAULT" status | head -3; git -C "$VAULT" commit -m x',
         ))
 
@@ -420,6 +421,8 @@ class VaultTest(GuardCase):
             f'V="{path}"; eval "$X"; {commit}', f'V="{path}"; source ./env; {commit}',
             f'V="{path}"; . ./env; {commit}', f'V="{path}"; echo $((N)); {commit}',
             f'V="{path}" && true & {commit}', f'V="{path}" && {commit}', f'V="{path}"; git -C ""$V"" commit -m x',
+            f'V="{path}"; echo "${{(P)${{(U):-v}}::=/m}}"; {commit}', f'V="{path}"; echo <<E\n${{(P)N::=/m}}\nE\n{commit}',
+            f'V="{path}"; echo "$OTHER"; {commit}',
             f'DIRSTACK="{path}"; git -C "$DIRSTACK" commit -m x',
             f'V="{path}" {commit}', f'V="{path}" | true; {commit}', f'V="{path}" & {commit}',
             f'false && V="{path}"; {commit}', f'(V="{path}"); {commit}', f'true; V="{path}"; {commit}',
@@ -430,6 +433,10 @@ class VaultTest(GuardCase):
             f'PWD="{path}"; cd "{main}"; git -C "$PWD" commit -m x',
             f'HOME="{path}"; git -C "$HOME" commit -m x',
         ))
+
+    def test_single_quotes_keep_a_backslash_newline(self):
+        work = str(self.feat)  # Joining the lines would give a real work branch.
+        self.expect("ask", [f"V='{work[:-2]}\\\n{work[-2:]}'; cd \"$V\"; git commit -m x"])
 
     def test_other_remotes_and_destructive_pushes_ask(self):
         self.git("remote", "add", "other", str(self.root / "main-repo.git"), cwd=self.vault)
