@@ -392,6 +392,43 @@ class VaultTest(GuardCase):
         ), cwd=self.vault)
         self.expect(None, [f"git -C '{self.vault}' push"])
 
+    def test_a_literal_variable_keeps_the_vault_exemption(self):
+        path = str(self.vault)
+        use = 'git -C "$V" add -A && git -C "$V" commit -m x'
+        self.expect(None, (
+            f'V="{path}"; {use}', f"V='{path}'\n{use}", f'V="{path}" && git -C "${{V}}" push',
+            f'V="{path}"; cd "$V" && git commit -m x && git push',
+            f'A=/nowhere; VAULT="{path}"; git -C "$VAULT" status | head -3; git -C "$VAULT" commit -m x',
+        ))
+
+    def test_a_literal_variable_does_not_hide_main(self):
+        self.expect("ask", (
+            f'V="{self.main}"; git -C "$V" commit -m x', f'V="{self.main}"; cd "$V" && git commit -m x',
+            f'V="{self.vault}"; git -C "$V" push --force origin main',
+        ), cwd=self.feat)
+
+    def test_variables_that_are_not_surely_literal_ask(self):
+        path, main = str(self.vault), str(self.main)
+        commit = 'git -C "$V" commit -m x'
+        self.expect("ask", (
+            f'V="$(pwd)"; {commit}', f'V="$OTHER"; {commit}', f'V=`pwd`; {commit}', f'V="my vault"; {commit}',
+            f'V=~/x; {commit}', commit,
+            f'V="{path}"; V="{main}"; {commit}', f'V="{path}"; git -C "$V" status; V="{main}"; {commit}',
+            f'V="{path}"; V+=x; {commit}', f'V="{path}"; read V <<< "{main}"; {commit}',
+            f'V="{path}"; for V in "{main}"; do {commit}; done', f'V="{path}"; unset V; {commit}',
+            f'V="{path}"; export "$N={main}"; {commit}', f'V="{path}"; printf -v "$N" %s x; {commit}',
+            f'V="{path}"; eval "$X"; {commit}', f'V="{path}"; source ./env; {commit}',
+            f'V="{path}"; . ./env; {commit}', f'V="{path}"; echo $((N)); {commit}',
+            f'V="{path}" {commit}', f'V="{path}" | true; {commit}', f'V="{path}" & {commit}',
+            f'false && V="{path}"; {commit}', f'(V="{path}"); {commit}', f'true; V="{path}"; {commit}',
+            f'V="{path}"; git() {{ :; }}; {commit}', f'V="{path}"; if true; then {commit}; fi',
+            f'V="{path}"; git -C $V commit -m x', f"""V="{path}"; git -C '$V' commit -m x""",
+            f"""V="{path}"; bash -c 'git -C "$V" commit -m x'""",
+            f'V="{path}"; echo "$(bash -c \'git -C "$V" commit -m x\')"',
+            f'PWD="{path}"; cd "{main}"; git -C "$PWD" commit -m x',
+            f'HOME="{path}"; git -C "$HOME" commit -m x',
+        ))
+
     def test_other_remotes_and_destructive_pushes_ask(self):
         self.git("remote", "add", "other", str(self.root / "main-repo.git"), cwd=self.vault)
         self.expect("ask", (
