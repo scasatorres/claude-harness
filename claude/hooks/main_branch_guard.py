@@ -86,8 +86,8 @@ SHELL_NAMES = re.compile(
 # What may follow the assignments. A list of what is allowed, not of what is not:
 # whatever the guard could read differently from the shell is left out.
 HARMLESS = r"(?:git|cd|echo|true|head|tail)"  # None of them can set a variable.
-MESSAGE = r"""(?:"\$\(cat <<'(?P<end>\w+)'\n(?:(?!(?P=end)\n)[^\n]*\n)*(?P=end)\n[ \t]*\)")"""  # `-m "$(cat <<'EOF'...`
-TEXT = rf"""(?:[\w./:@,=+-]|'[^'$]*'|"[^"$`\\]*"|{MESSAGE})+"""  # No expansion, escape, glob or comment.
+# No expansion, escape, glob, comment or heredoc: bash 3.2 may run the lines of one inside `$(`.
+TEXT = r"""(?:[\w./:@,=+-]|'[^'$]*'|"[^"$`\\]*")+"""
 REDIRECT = r"(?:[12]?>&[12]|[12]?>[ \t]*/dev/null)"
 QUERY_TIMEOUT = 2  # Seconds for one Git query.
 BUDGET = 6  # Seconds for all of them: a hook that times out lets the command through.
