@@ -77,10 +77,11 @@ PUSH_CONFIG = re.compile(r"(?:push|remote|branch|url|include|includeif)\.", re.I
 CURRENT_BRANCH = ("$(git branch --show-current)", "$(git rev-parse --abbrev-ref HEAD)")
 BRACES = re.compile(r"\$\{|\{[^{}]*(?:,|\.\.)[^{}]*\}")
 # `NAME=value` and the separator that makes it last for the rest of the command.
-LITERAL = re.compile(r"""[ \t\n]*([A-Z][A-Z0-9_]*)=(?:"(/[^"$`\\!\n]*)"|'(/[^'\n]*)'|(/[\w./-]*))[ \t]*(?:;|\n|&&)""")
+# Not `&&`: a later `&` would send the whole chain, assignment included, to a subshell.
+LITERAL = re.compile(r"""[ \t\n]*([A-Z][A-Z0-9_]*)=(?:"(/[^"$`\\!\n]*)"|'(/[^'\n]*)'|(/[\w./-]*))[ \t]*[;\n]""")
 # Names that the shell changes on its own or gives a meaning to.
 SHELL_NAMES = re.compile(
-    r"(?:BASH|ZSH|GIT_)\w*|PWD|OLDPWD|HOME|IFS|RANDOM|SRANDOM|SECONDS|LINENO|EPOCH\w+|E?[UG]ID|PPID|SHLVL"
+    r"(?:BASH|ZSH|GIT_)\w*|PWD|OLDPWD|DIRSTACK|HOME|IFS|RANDOM|SRANDOM|SECONDS|LINENO|EPOCH\w+|E?[UG]ID|PPID|SHLVL"
     r"|HISTCMD|COLUMNS|LINES|FUNCNAME|PIPESTATUS|GROUPS|SHELLOPTS|USERNAME|ERRNO|OPTIND|OPTARG|REPLY|TTYIDLE")
 # The only programs a command with those variables may run: none can change one.
 HARMLESS = {"git", "cd", "echo", "true", "head", "tail"}
@@ -282,7 +283,7 @@ def literal_variables(command, shell):
     """{"$V": path} for the variables that surely hold that literal path.
 
     V must be assigned at the start of the command, so it runs once and in this
-    shell, and be named nowhere else except as `"$V"` or `"${V}"`. Every command
+    shell, and be named nowhere else except as the whole word `"$V"` or `"${V}"`. Every command
     must be one of HARMLESS: `read`, `eval`, `source` and others set variables
     without naming them.
     """
@@ -301,7 +302,7 @@ def literal_variables(command, shell):
             return {}
     literals = {}
     for name, value in values.items():
-        other = re.sub(rf'"(?:\${name}|\$\{{{name}\}})"', "", rest)
+        other = re.sub(rf'(?<![^ \t\n;&|])"(?:\${name}|\$\{{{name}\}})"(?![^ \t\n;&|])', "", rest)
         if not re.search(rf"(?<![A-Za-z0-9_]){name}(?![A-Za-z0-9_])", other):
             literals[f"${name}"] = literals[f"${{{name}}}"] = value
     return literals

@@ -396,7 +396,7 @@ class VaultTest(GuardCase):
         path = str(self.vault)
         use = 'git -C "$V" add -A && git -C "$V" commit -m x'
         self.expect(None, (
-            f'V="{path}"; {use}', f"V='{path}'\n{use}", f'V="{path}" && git -C "${{V}}" push',
+            f'V="{path}"; {use}', f"V='{path}'\n{use}", f'V="{path}"; git -C "${{V}}" push',
             f'V="{path}"; cd "$V" && git commit -m x && git push',
             f'A=/nowhere; VAULT="{path}"; git -C "$VAULT" status | head -3; git -C "$VAULT" commit -m x',
         ))
@@ -419,6 +419,8 @@ class VaultTest(GuardCase):
             f'V="{path}"; export "$N={main}"; {commit}', f'V="{path}"; printf -v "$N" %s x; {commit}',
             f'V="{path}"; eval "$X"; {commit}', f'V="{path}"; source ./env; {commit}',
             f'V="{path}"; . ./env; {commit}', f'V="{path}"; echo $((N)); {commit}',
+            f'V="{path}" && true & {commit}', f'V="{path}" && {commit}', f'V="{path}"; git -C ""$V"" commit -m x',
+            f'DIRSTACK="{path}"; git -C "$DIRSTACK" commit -m x',
             f'V="{path}" {commit}', f'V="{path}" | true; {commit}', f'V="{path}" & {commit}',
             f'false && V="{path}"; {commit}', f'(V="{path}"); {commit}', f'true; V="{path}"; {commit}',
             f'V="{path}"; git() {{ :; }}; {commit}', f'V="{path}"; if true; then {commit}; fi',
