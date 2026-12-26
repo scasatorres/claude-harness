@@ -10,6 +10,10 @@ protected operation, `deny` for several in one command, nothing otherwise. A
 protected operation that cannot be analysed is asked about, never let through.
 The automatic commit and push of the configured vault are exempt.
 
+The folder of `git -C` and `cd` may be a quoted variable, `"$V"`, only if V is
+assigned a literal absolute path at the start of the command and the rest has one
+of the few shapes that cannot change V: see `literal_variables`.
+
 Limits: the usual spellings only. An alias, a script that runs Git or gh, a
 request with another program (curl) or `git update-ref` are not detected. Of
 `gh api`, only the writes listed above: others, such as setting a secret or
@@ -72,6 +76,19 @@ PUSH_CONFIG = re.compile(r"(?:push|remote|branch|url|include|includeif)\.", re.I
 # Quoted as one word, these can only be the current branch.
 CURRENT_BRANCH = ("$(git branch --show-current)", "$(git rev-parse --abbrev-ref HEAD)")
 BRACES = re.compile(r"\$\{|\{[^{}]*(?:,|\.\.)[^{}]*\}")
+# `NAME=value` and the separator that makes it last for the rest of the command.
+# Not `&&`: a later `&` would send the whole chain, assignment included, to a subshell.
+LITERAL = re.compile(r"""[ \t\n]*([A-Z][A-Z0-9_]*)=(?:"(/[^"$`\\!\n]*)"|'(/[^'\\\n]*)'|(/[\w./-]*))[ \t]*[;\n]""")
+# Names that the shell changes on its own or gives a meaning to.
+SHELL_NAMES = re.compile(
+    r"(?:BASH|ZSH|GIT_)\w*|PWD|OLDPWD|DIRSTACK|HOME|IFS|RANDOM|SRANDOM|SECONDS|LINENO|EPOCH\w+|E?[UG]ID|PPID|SHLVL"
+    r"|HISTCMD|COLUMNS|LINES|FUNCNAME|PIPESTATUS|GROUPS|SHELLOPTS|USERNAME|ERRNO|OPTIND|OPTARG|REPLY|TTYIDLE")
+# What may follow the assignments. A list of what is allowed, not of what is not:
+# whatever the guard could read differently from the shell is left out.
+HARMLESS = r"(?:git|cd|echo|true|head|tail)"  # None of them can set a variable.
+# No expansion, escape, glob, comment or heredoc: bash 3.2 may run the lines of one inside `$(`.
+TEXT = r"""(?:[\w./:@,=+-]|'[^'$]*'|"[^"$`\\]*")+"""
+REDIRECT = r"(?:[12]?>&[12]|[12]?>[ \t]*/dev/null)"
 QUERY_TIMEOUT = 2  # Seconds for one Git query.
 BUDGET = 6  # Seconds for all of them: a hook that times out lets the command through.
 
@@ -266,6 +283,29 @@ def expand(base, path):
     return path if os.path.isdir(path) else None
 
 
+def literal_variables(command):
+    """{"$V": path} for the variables that surely hold that literal path.
+
+    V must be assigned at the start of the command, so it runs once and in this
+    shell, and the rest may only be HARMLESS programs with TEXT, `"$V"` or
+    `"${V}"` as whole words, joined by `;`, `&&`, `||`, `|` or new lines.
+    """
+    values, end = {}, 0
+    while match := LITERAL.match(command, end):
+        name, end = match.group(1), match.end()
+        if name in values or SHELL_NAMES.fullmatch(name):
+            return {}
+        values[name] = next(filter(None, match.groups()[1:]))
+    if not values:
+        return {}
+    names = "|".join(values)
+    word = rf"""(?:"\$(?:{names}|\{{(?:{names})\}})"|{TEXT}|{REDIRECT})(?=[ \t\n;&|]|\Z)"""
+    simple = rf"{HARMLESS}(?=[ \t\n;&|]|\Z)(?:[ \t]+{word})*[ \t]*"
+    if not re.fullmatch(rf"[ \t\n]*(?:{simple}(?:(?:&&|\|\||\||;|\n)[ \t\n]*|\Z))*", command[end:]):
+        return {}
+    return {form: value for name, value in values.items() for form in (f"${name}", f"${{{name}}}")}
+
+
 def merged(*groups):
     result = []
     for state in (s for group in groups for s in group):
@@ -288,6 +328,7 @@ class Analyzer:
         self.reconfigured = False  # The command may change the remotes of the vault.
         self.remapped = False  # The command may change the branch a push goes to.
         self.stdin_shell = False  # A shell reads commands that are not analysed.
+        self.literals = {}  # See `literal_variables`: only the top-level command has them.
 
     # --- Git queries ---------------------------------------------------------
 
@@ -505,6 +546,7 @@ class Analyzer:
             option = args[0]
             if option == "-C":
                 path = "".join(args[1:2])
+                path = self.literals.get(path, path)
                 states = [(expand(folder, path), switched) for folder, switched in states]
                 same_folder = False
             elif option == "-c" or option.startswith("--config-env"):
@@ -611,6 +653,7 @@ class Analyzer:
     def change_folder(self, args, states):
         args = [a for a in args if a not in ("-L", "-P", "-e", "-@", "--")]
         path = args[0] if args else "~"
+        path = self.literals.get(path, path)
         return merged([(None if path.startswith("+") else expand(folder, path), switched)
                        for folder, switched in states])
 
@@ -618,6 +661,7 @@ class Analyzer:
         """Analyse a command from the given states. Returns every state seen and the final ones."""
         command, nested = self.shell.strip_data(command)
         seen, states = self.walk(command, states)
+        self.literals = {}  # A nested shell may not have them.
         for inner in nested:
             self.run(inner, seen)
         self.gh_calls(command, seen)
@@ -809,6 +853,7 @@ def decide(payload):
         import role_guard
         analyzer = Analyzer(role_guard)
         cwd = payload.get("cwd")
+        analyzer.literals = literal_variables(command)
         analyzer.run(command, [(expand(None, cwd) if cwd else None, {})])
     except Exception as error:
         if not MENTIONS.search(command):

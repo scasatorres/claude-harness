@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.31.2 - 2026-12-26
+
+### Correcciones
+
+- El commit del vault ya no detiene un trabajo desatendido cuando la ruta va en una variable escrita en la misma orden, como `V="/ruta"; git -C "$V" commit`. Solo en órdenes sencillas: con un heredoc, un `$` en el mensaje, un comentario u otro programa en la misma orden, se sigue pidiendo autorización. La ruta escrita directamente en `git -C` no tiene estos límites, y el subagente `git` la escribe así siempre.
+
+### Qué tienes que hacer
+
+- Nada.
+
 ## 1.31.1 - 2026-12-25
 
 ### Correcciones
