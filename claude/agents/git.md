@@ -44,7 +44,7 @@ Run `git status -sb` in the given repository. Use `git -C <path>`, with the path
 
 - On `main`: `git pull --ff-only`.
 - On a work branch: fetch, then check whether `origin/<branch>` exists. If it does not, `git rebase origin/main`. If it does, `git merge --no-edit origin/main`.
-- In a stack, run the merge the request names (`-s ours` too) once its stated checks pass.
+- In a stack, run the merge the request names (`-s ours` too), in order, stopping at the first failure.
 - On any conflict, run `git rebase --abort` or `git merge --abort`, then report the conflicting files. Never resolve conflicts.
 
 ## Push and pull requests

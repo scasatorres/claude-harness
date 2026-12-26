@@ -14,7 +14,7 @@ Work one slice at a time: start the next from updated `main` once the user has m
 
 ## Stacked
 
-Before starting, the user has approved the mockups of every slice. Stacking relies on GitHub deleting merged branches (`gh repo view --json deleteBranchOnMerge`): if it does not, warn the user not to merge an upper pull request until its base is `main`.
+Before starting, the user has approved the mockups of every slice. Stacking relies on GitHub deleting merged branches (`gh repo view --json deleteBranchOnMerge`): if it does not, warn the user not to merge an upper pull request until its base is `main`. The user must not use «rebase and merge», which breaks the sync.
 
 Every stop and limit of the guidelines still applies, such as the cycle, review and failed-attempt limits. A slice with failing tests or an unfinished review is never the base of the next.
 
@@ -26,7 +26,7 @@ Every stop and limit of the guidelines still applies, such as the cycle, review 
 ### After the user merges the bottom one
 
 1. Check that the next pull request's base is now `main`; if not, `gh pr edit <n> --base main`.
-2. Sync the next branch with merges, never a rebase or a forced push. Fetch `main` and `refs/pull/<n>/head`, and take the merged pull request's head and squash commit (`gh pr view <n> --json headRefOid,mergeCommit`). Run in order: `git merge --no-edit <head>`, `git merge --no-edit <squash>^` (`main` just before the squash), `git merge -s ours --no-edit <squash>` (its content is already in the branch) and `git merge --no-edit origin/main`, resolving conflicts with Sonnet. Skipping the second or third loses changes or brings false conflicts.
+2. Sync the next branch with merges, never a rebase or a forced push. Fetch `main` and `refs/pull/<n>/head`, and take the merged pull request's head and squash commit (`gh pr view <n> --json headRefOid,mergeCommit`). Run in order: `git merge --no-edit <head>`, `git merge --no-edit <squash>^` (`main` just before the squash), `git merge -s ours --no-edit <squash>` (its content is already in the branch) and `git merge --no-edit origin/main`, resolving conflicts with Sonnet. Skipping the second or third loses changes or brings false conflicts. With several pull requests merged since the last sync, repeat the first three for each, bottom up, and merge `origin/main` only at the end.
 3. Rerun the affected tests and push, which starts CI against `main` (a change of base alone does not). Then merge the branch into those above, as with a fix.
 
 ### Questions
