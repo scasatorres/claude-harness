@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.33.0 - 2026-12-26
+
+### Mejoras
+
+- Claude crea los worktrees dentro de `.claude/worktrees/` del propio proyecto, donde puede entrar en ellos sin detenerse a pedir permiso. Si hace falta, ignora esa carpeta en Git y la excluye de las herramientas del proyecto.
+
+### Qué tienes que hacer
+
+- Nada. Los worktrees que ya tengas fuera de esa carpeta siguen funcionando, pero entrar en ellos sigue pidiendo permiso.
+
 ## 1.32.0 - 2026-12-26
 
 ### Novedades
