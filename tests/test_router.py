@@ -144,14 +144,63 @@ class RouterSkill(unittest.TestCase):
     def test_plans_in_vertical_slices(self):
         text = read("claude", "skills", "router", "SKILL.md")
         for phrase in ("Plan in vertical slices", "is one pull request", "about 1,000 changed lines",
-                       "keep it whole and say why in the plan", "once the user has merged the previous one",
+                       "keep it whole and say why in the plan", "read `slices.md`", "unless they already said",
                        "what it catches and what it misses", "repeated for each slice"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
+        slices = read("claude", "skills", "router", "slices.md")
+        for phrase in ("**Merge by merge** is the default", "once the user has merged the previous one",
+                       "has that branch as base", "never a rebase or a forced push", "Only the lowest open pull request can be ready", "The user merges.",
+                       "Every stop and limit of the guidelines still applies", "repeat the first three for each, bottom up",
+                       "in each, rerun the affected tests and push",
+                       "keep there the mode and the pull request numbers"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, slices)
         guidelines = read("guidelines", "global.md")
         body = re.search(r"^## 7\. .*?(?=^## |\Z)", guidelines, re.M | re.S)[0]
         self.assertIn("cortes verticales", body)
         self.assertIn("`router`", body)
+
+    def test_the_sync_after_a_squash_keeps_the_upper_slice(self):
+        """Runs the merges slices.md gives, with `main` ahead before and after the squash."""
+        merges = ("git merge --no-edit <head>", "git merge --no-edit <squash>^",
+                  "git merge -s ours --no-edit <squash>", "git merge --no-edit origin/main")
+        text = read("claude", "skills", "router", "slices.md")
+        positions = [text.index(f"`{merge}`") for merge in merges]
+        self.assertEqual(positions, sorted(positions))
+        with tempfile.TemporaryDirectory() as repo:
+            def git(*args):
+                identity = ("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=/dev/null",
+                            "-c", "commit.gpgsign=false")
+                return subprocess.run(["git", "-C", repo, *identity, *args], check=True, text=True,
+                                      capture_output=True).stdout.strip()
+
+            def commit(name, content):
+                Path(repo, name).write_text(content, encoding="utf-8")
+                git("add", name)
+                git("commit", "-qm", name)
+
+            git("init", "-q")
+            git("symbolic-ref", "HEAD", "refs/heads/trunk")
+            commit("f", "X\n")
+            git("switch", "-qc", "one")
+            commit("f", "Y\n")
+            git("switch", "-qc", "two")
+            commit("f", "X\n")  # The second slice goes back to the old value.
+            git("switch", "-q", "trunk")
+            commit("before", "other\n")
+            git("merge", "-q", "--squash", "one")
+            git("commit", "-qm", "one (#1)")
+            values = {"<head>": git("rev-parse", "one"), "<squash>": git("rev-parse", "HEAD")}
+            commit("after", "other\n")
+            git("switch", "-q", "two")
+            for merge in merges:
+                command = merge.replace("origin/main", "trunk")
+                for name, value in values.items():
+                    command = command.replace(name, value)
+                git(*command.split()[1:])
+            self.assertEqual(Path(repo, "f").read_text(encoding="utf-8"), "X\n")
+            self.assertEqual(git("diff", "--name-only", "trunk", "two"), "f")
 
     def test_the_automatic_push_keeps_its_exceptions(self):
         rule = next(line for line in read("guidelines", "global.md").splitlines()

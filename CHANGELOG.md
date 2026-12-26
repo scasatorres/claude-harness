@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.32.0 - 2026-12-26
+
+### Novedades
+
+- Modo autónomo para trabajos con varios cortes: al planificar, Claude pregunta si debe encadenar los pull requests sin esperar a que fusiones cada uno. Solo te pregunta las decisiones importantes y te avisa, en la conversación y por notificación, de cuál está listo para fusionar. La fusión sigue siendo tuya.
+
+### Qué tienes que hacer
+
+- Nada. Sin pedirlo, todo funciona como hasta ahora.
+
 ## 1.31.2 - 2026-12-26
 
 ### Correcciones
