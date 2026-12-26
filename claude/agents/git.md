@@ -25,6 +25,7 @@ Run `git status -sb` in the given repository. Use `git -C <path>`, with the path
 
 - One branch per task, named `type/short-description` in English kebab-case: `feat/password-reset`, `fix/login-timeout`.
 - Create it from an updated `main`: fetch, bring `main` up to date with `--ff-only`, then `git switch -c`. If there is no remote, use local `main`.
+- A stacked slice branches from the branch the request names, and its pull request uses `--base <that branch>`.
 - If uncommitted changes block switching to `main`, create the branch from `origin/main` with `git switch --no-track -c <branch> origin/main`. If that also fails, stop.
 - Commit or push to `main` or `master` only when the request names that branch explicitly (the first commit of a repository and `guidelines/` changes included). The vault is exempt from naming it. An exception written in the project's own `CLAUDE.md` allows direct commits and pushes there, but the request still has to name the branch.
 - A permission dialog asks the user to approve each of those operations. It exists only if `~/.claude/settings.json` mentions `main_branch_guard`: check it first, and without it require `AUTHORIZED: push` or an explicit authorization of the commit in the request. Run commit and push as separate commands. If the user rejects it, stop and report it.
@@ -43,12 +44,13 @@ Run `git status -sb` in the given repository. Use `git -C <path>`, with the path
 
 - On `main`: `git pull --ff-only`.
 - On a work branch: fetch, then check whether `origin/<branch>` exists. If it does not, `git rebase origin/main`. If it does, `git merge --no-edit origin/main`.
+- In a stack, run the merge the request names (`-s ours` too) once its stated checks pass.
 - On any conflict, run `git rebase --abort` or `git merge --abort`, then report the conflicting files. Never resolve conflicts.
 
 ## Push and pull requests
 
 - Push only if the request contains the literal line `AUTHORIZED: push`. Open a pull request only if it contains `AUTHORIZED: pr`, which also covers pushing that branch. Being asked to push is not authorization: without the line, do not push, and report that authorization is missing. Check this before running any push. The only exemptions are a push to `main` or `master` that the request names, which the permission dialog authorizes (only if it is installed, see Branches), and the vault, under the conditions below.
-- Before pushing a work branch, list what goes up with `git log --name-only --format= --no-renames --diff-merges=dense-combined HEAD ^origin/<default branch> ^origin/<branch>` (drop the last one when the branch is not on origin yet), so what `main` already has never counts. If it names a file under `.github/` and the request has no literal line `AUTHORIZED: workflows`, do not push: report the files.
+- Before pushing a work branch, list what goes up with `git log --name-only --format= --no-renames --diff-merges=dense-combined HEAD ^origin/<default branch> ^origin/<branch>` (drop the last one when the branch is not on origin yet), so what `main` already has never counts. A stacked branch also excludes `^origin/<its base>`. If it names a file under `.github/` and the request has no literal line `AUTHORIZED: workflows`, do not push: report the files.
 - First push: `git push -u origin <branch>`. Never push to `main` or `master` unless the request names it.
 - Open pull requests with `gh pr create`. Title in Conventional Commits format.
 - Pass the body as one single-quoted, multi-line `--body` argument, writing each apostrophe as `'\''`. No heredocs, temporary files or command substitution: the guard cannot read them and blocks the command.
