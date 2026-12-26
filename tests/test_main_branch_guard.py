@@ -399,6 +399,7 @@ class VaultTest(GuardCase):
             f'V="{path}"; {use}', f"V='{path}'\n{use}", f'V="{path}"; git -C "${{V}}" push',
             f'V="{path}"; cd "$V" && git commit -m x && git push',
             f'V="{path}"; git -C "$V" commit -m "$(cat <<\'EOF\'\nfix: x\nEOF\n)"',
+            f"""V="{path}"; git -C "$V" commit -m 'docs: V costs 5 # not \\ a comment' 2>&1 | tail -1""",
             f'A=/nowhere; VAULT="{path}"; git -C "$VAULT" status | head -3; git -C "$VAULT" commit -m x',
         ))
 
@@ -423,6 +424,8 @@ class VaultTest(GuardCase):
             f'V="{path}" && true & {commit}', f'V="{path}" && {commit}', f'V="{path}"; git -C ""$V"" commit -m x',
             f'V="{path}"; echo "${{(P)${{(U):-v}}::=/m}}"; {commit}', f'V="{path}"; echo <<E\n${{(P)N::=/m}}\nE\n{commit}',
             f'V="{path}"; echo "$OTHER"; {commit}',
+            f'V="{path}"; true # note \\\nsource ./env\n{commit}', f'V="{path}"; echo <<E\'x\'\nEx\nsource ./env\nE\n{commit}',
+            f'V="{path}"; git -C "$V" commit -m "$(cat <<\'E\'\nE\nsource ./env\nE\n)"',
             f'DIRSTACK="{path}"; git -C "$DIRSTACK" commit -m x',
             f'V="{path}" {commit}', f'V="{path}" | true; {commit}', f'V="{path}" & {commit}',
             f'false && V="{path}"; {commit}', f'(V="{path}"); {commit}', f'true; V="{path}"; {commit}',

@@ -11,8 +11,8 @@ protected operation that cannot be analysed is asked about, never let through.
 The automatic commit and push of the configured vault are exempt.
 
 The folder of `git -C` and `cd` may be a quoted variable, `"$V"`, only if V is
-assigned a literal absolute path at the start of the command and nothing else in
-it can change V: see `literal_variables`.
+assigned a literal absolute path at the start of the command and the rest has one
+of the few shapes that cannot change V: see `literal_variables`.
 
 Limits: the usual spellings only. An alias, a script that runs Git or gh, a
 request with another program (curl) or `git update-ref` are not detected. Of
@@ -83,8 +83,12 @@ LITERAL = re.compile(r"""[ \t\n]*([A-Z][A-Z0-9_]*)=(?:"(/[^"$`\\!\n]*)"|'(/[^'\\
 SHELL_NAMES = re.compile(
     r"(?:BASH|ZSH|GIT_)\w*|PWD|OLDPWD|DIRSTACK|HOME|IFS|RANDOM|SRANDOM|SECONDS|LINENO|EPOCH\w+|E?[UG]ID|PPID|SHLVL"
     r"|HISTCMD|COLUMNS|LINES|FUNCNAME|PIPESTATUS|GROUPS|SHELLOPTS|USERNAME|ERRNO|OPTIND|OPTARG|REPLY|TTYIDLE")
-# The only programs a command with those variables may run: none can change one.
-HARMLESS = {"git", "cd", "echo", "true", "head", "tail"}
+# What may follow the assignments. A list of what is allowed, not of what is not:
+# whatever the guard could read differently from the shell is left out.
+HARMLESS = r"(?:git|cd|echo|true|head|tail)"  # None of them can set a variable.
+MESSAGE = r"""(?:"\$\(cat <<'(?P<end>\w+)'\n(?:(?!(?P=end)\n)[^\n]*\n)*(?P=end)\n[ \t]*\)")"""  # `-m "$(cat <<'EOF'...`
+TEXT = rf"""(?:[\w./:@,=+-]|'[^'$]*'|"[^"$`\\]*"|{MESSAGE})+"""  # No expansion, escape, glob or comment.
+REDIRECT = r"(?:[12]?>&[12]|[12]?>[ \t]*/dev/null)"
 QUERY_TIMEOUT = 2  # Seconds for one Git query.
 BUDGET = 6  # Seconds for all of them: a hook that times out lets the command through.
 
@@ -279,14 +283,12 @@ def expand(base, path):
     return path if os.path.isdir(path) else None
 
 
-def literal_variables(command, shell):
+def literal_variables(command):
     """{"$V": path} for the variables that surely hold that literal path.
 
     V must be assigned at the start of the command, so it runs once and in this
-    shell, and be named nowhere else except as the whole word `"$V"` or `"${V}"`.
-    Every command must be one of HARMLESS: `read`, `eval`, `source` and others set
-    variables without naming them. No other expansion but `$(` may appear: zsh can
-    assign one whose name it builds, as in `${(P)name::=value}`.
+    shell, and the rest may only be HARMLESS programs with TEXT, `"$V"` or
+    `"${V}"` as whole words, joined by `;`, `&&`, `||`, `|` or new lines.
     """
     values, end = {}, 0
     while match := LITERAL.match(command, end):
@@ -294,21 +296,14 @@ def literal_variables(command, shell):
         if name in values or SHELL_NAMES.fullmatch(name):
             return {}
         values[name] = next(filter(None, match.groups()[1:]))
-    rest = command[end:].replace("\\\n", "")  # Not before: single quotes keep it.
-    if not values or "((" in rest or "$[" in rest:
+    if not values:
         return {}
-    for tokens, _ in shell.pieces(shell.strip_data(rest)[0]):
-        if tokens and tokens[0] not in HARMLESS:
-            return {}
-    literals, other = {}, rest
-    for name in values:
-        other = re.sub(rf'(?<![^ \t\n;&|])"(?:\${name}|\$\{{{name}\}})"(?![^ \t\n;&|])', "", other)
-    if re.search(r"\$(?!\()", other):
+    names = "|".join(values)
+    word = rf"""(?:"\$(?:{names}|\{{(?:{names})\}})"|{TEXT}|{REDIRECT})(?=[ \t\n;&|]|\Z)"""
+    simple = rf"{HARMLESS}(?=[ \t\n;&|]|\Z)(?:[ \t]+{word})*[ \t]*"
+    if not re.fullmatch(rf"[ \t\n]*(?:{simple}(?:(?:&&|\|\||\||;|\n)[ \t\n]*|\Z))*", command[end:]):
         return {}
-    for name, value in values.items():
-        if not re.search(rf"(?<![A-Za-z0-9_]){name}(?![A-Za-z0-9_])", other):
-            literals[f"${name}"] = literals[f"${{{name}}}"] = value
-    return literals
+    return {form: value for name, value in values.items() for form in (f"${name}", f"${{{name}}}")}
 
 
 def merged(*groups):
@@ -858,7 +853,7 @@ def decide(payload):
         import role_guard
         analyzer = Analyzer(role_guard)
         cwd = payload.get("cwd")
-        analyzer.literals = literal_variables(command, role_guard)
+        analyzer.literals = literal_variables(command)
         analyzer.run(command, [(expand(None, cwd) if cwd else None, {})])
     except Exception as error:
         if not MENTIONS.search(command):
