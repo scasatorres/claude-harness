@@ -26,7 +26,7 @@ Every stop and limit of the guidelines still applies, such as the cycle, review 
 ### After the user merges the bottom one
 
 1. Check that the next pull request's base is now `main`; if not, `gh pr edit <n> --base main`.
-2. Sync the next branch with merges, never a rebase or a forced push. A squash causes false conflicts, so fetch `main` and `refs/pull/<n>/head`, and take the merged pull request's head and squash commit (`gh pr view <n> --json headRefOid,mergeCommit`). If `git diff --quiet <head> <squash>` and `git merge-base --is-ancestor <head> HEAD` both succeed, `git merge -s ours <squash>`. Then, in every case, `git merge --no-edit origin/main`, resolving conflicts with Sonnet.
+2. Sync the next branch with merges, never a rebase or a forced push. Fetch `main` and `refs/pull/<n>/head`, and take the merged pull request's head and squash commit (`gh pr view <n> --json headRefOid,mergeCommit`). Run in order: `git merge --no-edit <head>`, `git merge --no-edit <squash>^` (`main` just before the squash), `git merge -s ours --no-edit <squash>` (its content is already in the branch) and `git merge --no-edit origin/main`, resolving conflicts with Sonnet. Skipping the second or third loses changes or brings false conflicts.
 3. Rerun the affected tests and push, which starts CI against `main` (a change of base alone does not). Then merge the branch into those above, as with a fix.
 
 ### Questions
