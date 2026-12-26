@@ -150,8 +150,9 @@ class RouterSkill(unittest.TestCase):
                 self.assertIn(phrase, text)
         slices = read("claude", "skills", "router", "slices.md")
         for phrase in ("**Merge by merge** is the default", "once the user has merged the previous one",
-                       "has that branch as base", "never a rebase or a forced push", "`git merge -s ours origin/main`",
-                       "Only the lowest open pull request can be ready", "The user merges."):
+                       "has that branch as base", "never a rebase or a forced push", "Only the lowest open pull request can be ready", "The user merges.",
+                       "Every stop and limit of the guidelines still applies", "in each, rerun the affected tests and push",
+                       "`git merge -s ours <squash>`", "keep there the mode and the pull request numbers"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, slices)
         guidelines = read("guidelines", "global.md")

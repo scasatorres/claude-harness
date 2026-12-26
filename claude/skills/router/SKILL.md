@@ -39,7 +39,7 @@ The user talks normally; you choose the way. Never ask them to type a command.
 | The user did not follow | `wait-what` |
 | Skills, agents or guidelines | `writing-for-agents` |
 
-Plan in vertical slices. Each one crosses every layer it needs (data, API, screen, tests), can be checked on its own, has its own acceptance criteria and is one pull request. Split what you expect to pass about 1,000 changed lines, not counting lock or generated files; if no smaller slice works on its own, keep it whole and say why in the plan. With two or more slices, read `slices.md` next to this file before planning them, and in the plan ask the user whether to stack them without waiting for merges, unless they already said.
+Plan in vertical slices. Each one crosses every layer it needs (data, API, screen, tests), can be checked on its own, has its own acceptance criteria and is one pull request. Split what you expect to pass about 1,000 changed lines, not counting lock or generated files; if no smaller slice works on its own, keep it whole and say why in the plan. With two or more slices, read `slices.md` next to this file before planning, resuming or syncing them after a merge, and in the plan ask the user whether to stack them without waiting for merges, unless they already said.
 
 For each test seam (the public interface where behaviour is checked), the plan says what it catches and what it misses.
 
