@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.35.0 - 2026-12-27
+
+### Mejoras
+
+- Si pides una tarea pendiente que ya tiene escritos sus criterios de aceptación y toca varios archivos, Claude la programa, la prueba y la revisa sin volver a planificarla contigo.
+
+### Qué tienes que hacer
+
+- Nada.
+
 ## 1.34.0 - 2026-12-27
 
 ### Mejoras
