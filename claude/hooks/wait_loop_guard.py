@@ -24,8 +24,9 @@ CLOCK = re.compile(r"\bSECONDS\b|\bdate \+%s\b")
 COMPARISON = re.compile(r"(?<!\S)-(?:lt|le|gt|ge)(?!\S)|\(\([^\n]*[<>]")
 # The names a body moves on: by arithmetic, or by reading the clock again.
 STEP = re.compile(
-    r"\b(\w+)(?:\+\+|--|\+=|-=|=(?=_arith_|\$\(\(|\$\(\s*expr\b|\$\(date \+%s))"
-    r"|(?:\+\+|--)(\w+)|\(\(\s*(\w+)\s*=\s*\3\b"
+    r"\b(\w+)(?:\+\+|--|\s*\+=|\s*-=|=(?=_arith_|\$\(\(|\$\(\s*expr\b|\$\(date \+%s))"
+    # A prefix only in arithmetic: `--count` is an option.
+    r"|(?:\(\(|\blet\b)\s*(?:\+\+|--)(\w+)|\(\(\s*(\w+)\s*=\s*\3\b"
 )
 VARIABLE = re.compile(r"\$\{?(\w+)")
 # A process that is waited for ends; one that is waited to appear may never do.
