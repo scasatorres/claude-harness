@@ -109,11 +109,11 @@ Claude uses `./install.sh update --approve <commit>`, which only applies if the 
 | `claude/hooks/caveman_reminder.sh` | Reminds Claude to activate `caveman` and to use `router` at the start of each session. |
 | `claude/skills/router/` | Picks the skills and agents for each task and records what worked. With `find_skill.py` it follows the plugin skills that Claude cannot invoke. |
 | `"model": "opusplan"` in `settings.json` | Uses Opus in plan mode and Sonnet otherwise. |
+| `"autoCompactWindow": 250000` in `settings.json` | Sets the auto-compact window: the conversation is compacted before it reaches 250,000 tokens of context. |
 | `claude/skills/git/` | The `/git` skill, to launch the subagent by hand, and `clean_branches.py`. |
 | `claude/hooks/update_check_hook.py` | Announces versions that are not installed when the session starts. |
 | `claude/hooks/review_reminder_hook.py` | With a vault, reminds once a day that the harness is due for review: 14 days after the date in the `Última revisión: AAAA-MM-DD` line of `Proyectos/claude-harness/Roadmap.md`, or with 10 session reports since then. |
 | `claude/hooks/agent_lessons_hook.py` | Gives `coder` and `qa`, at every launch, the lessons learned from their past failures. |
-| `claude/hooks/context_size_hook.py` | When the conversation passes 200,000 tokens of context (and every further 50,000), asks Claude to save the state once the step is done and to suggest `/clear`. With a 200,000-token context window it never fires: compaction comes first. |
 | `claude/hooks/clean_branches_hook.py` | Cleans merged branches in the background at the start of each session. |
 | `claude/hooks/main_branch_guard.py` | Asks for your authorisation before each commit or push to `main` or `master`, except in the vault, and before the `gh` writes that change them or remove their protection. It checks the commands of the Bash and Monitor tools. |
 | `claude/hooks/wait_loop_guard.py` | Blocks loops that wait for a process with `pgrep -f`, which can see each other and never end. |
@@ -199,6 +199,10 @@ At session start it runs by itself, in the background, at most once every five m
 ## Model
 
 The installer only adds `opusplan` if you have no model configured, and `uninstall` only removes it if the installer added it; if you later change the model and install again, it stops treating it as its own. If `model` is missing (for example, because you deleted it), reinstalling adds it again. To use another one, change `model` in `~/.claude/settings.json` or use `/model`: the installer will respect it and warn you that the model policy of the guidelines needs `opusplan`.
+
+## Compaction
+
+The installer adds `"autoCompactWindow": 250000` to `~/.claude/settings.json`: Claude Code compacts the conversation earlier, which spends fewer tokens at the cost of compacting more often. If you notice that details get lost, raise the value, for example to 300000: reinstalling keeps yours, and `uninstall` only removes the one the installer added. A value saved per model with `/autocompact` and the `CLAUDE_CODE_AUTO_COMPACT_WINDOW` environment variable take precedence over this setting.
 
 ## Pull request review
 

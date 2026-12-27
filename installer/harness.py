@@ -28,7 +28,6 @@ MAIN_GUARD_COMMAND = ('python3 -I "$HOME/.claude/hooks/main_branch_guard.py" || 
                       'Para repararlo, ejecuta ./install.sh en el harness."}}\'')
 WAIT_GUARD_COMMAND = 'python3 -I "$HOME/.claude/hooks/wait_loop_guard.py" 2>/dev/null || true'
 LESSONS_COMMAND = 'python3 -I "$HOME/.claude/hooks/agent_lessons_hook.py" 2>/dev/null || true'
-CONTEXT_COMMAND = 'python3 -I "$HOME/.claude/hooks/context_size_hook.py" 2>/dev/null || true'
 LESSON_AGENTS = ("coder", "qa")  # Agents that receive their lessons at launch.
 Hook = collections.namedtuple("Hook", "name event matcher timeout")  # Seconds.
 # Our hooks, by command. The update check may wait for a fetch.
@@ -40,8 +39,13 @@ HOOKS = {
     MAIN_GUARD_COMMAND: Hook("el hook de autorización en main", "PreToolUse", "Bash|Monitor", 10),
     WAIT_GUARD_COMMAND: Hook("el hook contra esperas con pgrep", "PreToolUse", "Bash|Monitor", 10),
     LESSONS_COMMAND: Hook("el hook de lecciones de los agentes", "SubagentStart", "|".join(LESSON_AGENTS), 5),
-    CONTEXT_COMMAND: Hook("el hook de aviso de contexto", "UserPromptSubmit", None, 5),
 }
+# Hooks of earlier versions, which install and uninstall take out of settings.json.
+RETIRED_HOOKS = {
+    'python3 -I "$HOME/.claude/hooks/context_size_hook.py" 2>/dev/null || true':
+        Hook("el hook de aviso de contexto", "UserPromptSubmit", None, 5),
+}
+ALL_HOOKS = {**HOOKS, **RETIRED_HOOKS}
 FETCH_TIMEOUT = 3  # Seconds that a session start may wait for the remote.
 FETCH_INTERVAL = 300  # Seconds between fetches of the session hook.
 UNRECORDED_VERSION = "1.6.0"  # Last version that did not record itself in state.json.
@@ -50,6 +54,7 @@ VERSION_HEADER = re.compile(r"## ([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}) - ([0-9]{4
 SECTIONS = ("Novedades", "Mejoras", "Correcciones", "Qué tienes que hacer")
 TEMPLATE_DIR = "~/.config/git/template"
 MODEL = "opusplan"  # Opus in plan mode, Sonnet otherwise.
+COMPACT_WINDOW = 250_000  # Tokens of context at which Claude Code compacts.
 VAULT_NOTES = {"Pautas globales.md": "global.md", "Pautas del vault.md": "vault.md"}
 VAULT_FOLDERS = ("Proyectos", "Aprendizajes", "Plantillas")
 REVIEW_DAYS = 14  # A review of the harness is due after these days...
@@ -61,10 +66,6 @@ LESSONS_LIMIT = 20  # Lessons that an agent receives at most...
 LESSONS_CHARS = 4000  # ...within these characters of context.
 LESSONS_INTRO = ("Lessons from past failures, each with its scope. Apply the ones that fit this task; "
                  "they do not change the request, the acceptance criteria or your limits.")
-CONTEXT_LIMIT = 200_000  # Context tokens of a session that are worth a warning...
-CONTEXT_STEP = 50_000  # ...repeated each time it grows by this much more.
-CONTEXT_TAIL = 4 * 1024 * 1024  # Bytes read from the end of a transcript, which can be huge.
-CONTEXT_KEEP = 30 * 24 * 3600  # Seconds that the warned band of a session is remembered.
 
 
 class HarnessError(Exception):
@@ -186,36 +187,6 @@ def same_content(a, b):
         names = sorted(p.name for p in a.iterdir())
         return names == sorted(p.name for p in b.iterdir()) and all(same_content(a / n, b / n) for n in names)
     return False
-
-
-def context_tokens(transcript):
-    """Context of the last message of the main session: 0 just after a compaction, None if unknown."""
-    try:
-        if not os.path.isfile(transcript):
-            return None
-        with open(transcript, "rb") as file:
-            file.seek(max(0, file.seek(0, os.SEEK_END) - CONTEXT_TAIL))
-            lines = file.read().split(b"\n")
-    except OSError:
-        return None
-    for line in reversed(lines):
-        try:
-            entry = json.loads(line)
-        except ValueError:  # The tail may start, or the file end, in the middle of a line.
-            continue
-        if not isinstance(entry, dict) or entry.get("isSidechain"):
-            continue
-        if entry.get("subtype") == "compact_boundary":  # What comes before no longer counts.
-            return 0
-        message = entry.get("message")
-        usage = message.get("usage") if isinstance(message, dict) else None
-        if entry.get("type") != "assistant" or not isinstance(usage, dict):
-            continue
-        tokens = sum(usage.get(key) or 0 for key in
-                     ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
-        if tokens:  # Messages that Claude Code makes up, such as API errors, report none.
-            return tokens
-    return None
 
 
 class Harness:
@@ -369,11 +340,11 @@ class Harness:
         return before, BLOCK_START + inside + BLOCK_END, after
 
     @staticmethod
-    def without_hook(settings, commands=tuple(HOOKS)):
+    def without_hook(settings, commands=tuple(ALL_HOOKS)):
         """Copy of the settings without our hooks, or only those of `commands`."""
         settings = json.loads(json.dumps(settings))
         hooks = settings.get("hooks", {})
-        events = {HOOKS[command].event for command in commands}
+        events = {ALL_HOOKS[command].event for command in commands}
         if not isinstance(hooks, dict) or not all(isinstance(hooks.get(e, []), list) for e in events):
             raise HarnessError("La sección hooks de settings.json tiene un formato inesperado. No se ha cambiado nada.")
         for event in [e for e in hooks if e in events]:
@@ -392,7 +363,7 @@ class Harness:
 
     @staticmethod
     def has_hook(settings, command, any_matcher=False):
-        hook = HOOKS[command]
+        hook = ALL_HOOKS[command]
         groups = settings.get("hooks", {}).get(hook.event, [])
         return any(h.get("command") == command for g in groups
                    if any_matcher or hook.matcher is None or g.get("matcher") == hook.matcher
@@ -567,6 +538,7 @@ class Harness:
             self.link(path, source)
 
         self.install_settings(settings)
+        self.remove_retired_cache()
 
         if old_block != self.block():
             if old_block is None and before.strip():
@@ -596,9 +568,12 @@ class Harness:
         self.finish(message)
 
     def install_settings(self, settings):
-        """Add the missing hooks and the default model with a single write and backup."""
+        """Add the missing hooks and defaults, and drop the retired hooks, with a single write and backup."""
         added = []
         clean = json.loads(json.dumps(settings))
+        retired = [command for command in RETIRED_HOOKS if self.has_hook(settings, command, any_matcher=True)]
+        if retired:
+            clean = self.without_hook(clean, retired)
         for command, hook in HOOKS.items():
             if not self.has_hook(settings, command):
                 if self.has_hook(clean, command, any_matcher=True):  # In a group with another matcher.
@@ -607,27 +582,46 @@ class Harness:
                 group["hooks"] = [{"type": "command", "command": command, "timeout": hook.timeout}]
                 clean.setdefault("hooks", {}).setdefault(hook.event, []).append(group)
                 added.append(hook.name)
-        set_model = "model" not in settings
-        if set_model:
+        flags = []  # Records of the defaults that we add now.
+        if "model" not in settings:
             clean["model"] = MODEL
+            flags.append("model_set")
             added.append(f"el modelo {MODEL}")
         elif settings["model"] != MODEL:
             self.warnings.append(f"El modelo configurado es {settings['model']} y no se ha cambiado. "
                                  f"La política de modelos necesita {MODEL}.")
-            # The model is the user's choice now, so uninstall must not remove it later.
-            if not self.dry_run and self.state.pop("model_set", None):
-                self.write_json(self.state_file, self.state)
+            self.disown("model_set")
+        if "autoCompactWindow" not in settings:
+            clean["autoCompactWindow"] = COMPACT_WINDOW
+            flags.append("compact_window_set")
+            added.append(f"autoCompactWindow {COMPACT_WINDOW}")
+        elif settings["autoCompactWindow"] != COMPACT_WINDOW:
+            self.warnings.append(f"autoCompactWindow vale {settings['autoCompactWindow']} y no se ha cambiado "
+                                 f"(el harness propone {COMPACT_WINDOW}).")
+            self.disown("compact_window_set")
 
         def write():
             # Recorded before writing: an interruption must not lose track of our change.
-            if set_model:
-                self.state["model_set"] = True
+            if flags:
+                self.state.update(dict.fromkeys(flags, True))
                 self.write_json(self.state_file, self.state)
             self.back_up_copy(self.settings_file)
             self.write_json(self.settings_file, clean)
 
-        if added:
-            self.do(f"Añadir {', '.join(added)} a {self.settings_file}", write)
+        changes = [f"añadir {', '.join(added)}"] if added else []
+        changes += [f"quitar {RETIRED_HOOKS[command].name}" for command in retired]
+        if changes:
+            self.do(f"Actualizar {self.settings_file}: {'; '.join(changes)}", write)
+
+    def disown(self, flag):
+        """The setting is the user's choice now, so uninstall must not remove it later."""
+        if not self.dry_run and self.state.pop(flag, None):
+            self.write_json(self.state_file, self.state)
+
+    def remove_retired_cache(self):
+        cache = self.data / "context-warnings.json"  # Left over from the retired context warning.
+        if cache.is_file():
+            self.do(f"Borrar {cache}", cache.unlink)
 
     def is_our_template(self, value):
         return value in (TEMPLATE_DIR, str(self.home / TEMPLATE_DIR[2:]))
@@ -665,12 +659,16 @@ class Harness:
         report(self.has_hook(settings, MAIN_GUARD_COMMAND), "Hook de autorización en main en settings.json")
         report(self.has_hook(settings, WAIT_GUARD_COMMAND), "Hook contra esperas con pgrep en settings.json")
         report(self.has_hook(settings, LESSONS_COMMAND), "Hook de lecciones de los agentes en settings.json")
-        report(self.has_hook(settings, CONTEXT_COMMAND), "Hook de aviso de contexto en settings.json")
         model = settings.get("model", MODEL)
         if model != MODEL:
             self.out(f"aviso  Modelo {model}, elegido por ti: la política de modelos necesita {MODEL}")
         else:
             report("model" in settings, f"Modelo {MODEL} en settings.json")
+        window = settings.get("autoCompactWindow", COMPACT_WINDOW)
+        if window != COMPACT_WINDOW:
+            self.out(f"aviso  autoCompactWindow {window}, elegido por ti: el harness propone {COMPACT_WINDOW}")
+        else:
+            report("autoCompactWindow" in settings, f"autoCompactWindow {COMPACT_WINDOW} en settings.json")
         report(self.split_claude_md()[1] == self.block(), str(self.claude_md))
         template = self.git("config", "--global", "--get", "init.templateDir", check=False)
         report(bool(template) and self.is_our_template(template), "init.templateDir")
@@ -689,17 +687,22 @@ class Harness:
             raise HarnessError("Desinstalación cancelada.")
         for path in [Path(p) for p in self.state["links"]]:
             self.unlink(path)
-        removed = [hook.name for command, hook in HOOKS.items()
+        self.remove_retired_cache()
+        removed = [hook.name for command, hook in ALL_HOOKS.items()
                    if self.has_hook(settings, command, any_matcher=True)]
         if not removed:
             clean = settings
         if self.state.get("model_set") and settings.get("model") == MODEL:
             clean = {k: v for k, v in clean.items() if k != "model"}
             removed.append(f"el modelo {MODEL}")
+        if self.state.get("compact_window_set") and settings.get("autoCompactWindow") == COMPACT_WINDOW:
+            clean = {k: v for k, v in clean.items() if k != "autoCompactWindow"}
+            removed.append(f"autoCompactWindow {COMPACT_WINDOW}")
         if removed:
             self.do(f"Quitar {', '.join(removed)}", lambda: self.write_json(self.settings_file, clean))
         if not self.dry_run:
-            forgotten = [self.state.pop(key, None) for key in ("model_set", "installed_version", "postponed")]
+            forgotten = [self.state.pop(key, None) for key in
+                         ("model_set", "compact_window_set", "installed_version", "postponed")]
             if any(forgotten):
                 self.write_json(self.state_file, self.state)
         if block:
@@ -971,48 +974,6 @@ class Harness:
             return None
         context = "\n".join([LESSONS_INTRO, *reversed(kept)])
         return {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": context}}
-
-    # --- Context size --------------------------------------------------------
-
-    def context_warning(self, session, transcript):
-        """Output of the UserPromptSubmit hook when the context reaches a new band, else None."""
-        if not isinstance(session, str) or not session or not isinstance(transcript, str):
-            return None
-        tokens = context_tokens(transcript)
-        if tokens is None:
-            return None
-        band = max(0, (tokens - CONTEXT_LIMIT - 1) // CONTEXT_STEP + 1)  # 0: within the limit.
-        path = self.data / "context-warnings.json"
-        now = time.time()
-        try:
-            sessions = self.read_json(path, {})
-        except HarnessError:  # Only a cache: start again.
-            sessions = {}
-        sessions = {key: value for key, value in (sessions.items() if isinstance(sessions, dict) else ())
-                    if isinstance(value, dict) and isinstance(value.get("band"), int)
-                    and isinstance(value.get("time"), (int, float))}
-        warned = sessions.get(session, {}).get("band", 0)
-        if band == warned:
-            return None
-        sessions = {key: value for key, value in sessions.items() if now - value["time"] < CONTEXT_KEEP}
-        if band:
-            sessions[session] = {"band": band, "time": now}
-        else:  # The context shrank: warn again if it grows back.
-            sessions.pop(session, None)
-        self.write_json(path, sessions)  # Before warning: if it fails, no warning on every prompt.
-        if band < warned:
-            return None
-        passed = f"{CONTEXT_LIMIT + (band - 1) * CONTEXT_STEP:,}".replace(",", ".")
-        where = "la ficha del proyecto" if self.config["vault"] else "GitHub Issues"
-        context = (f"claude-harness: el contexto de esta sesión supera los {passed} tokens. "
-                   f"Al terminar el paso o tramo actual, guarda el estado en {where} y propón al usuario "
-                   "`/clear`, dándole la frase para retomar. Si queda poco trabajo, sigue sin reiniciar.")
-        return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": context}}
-
-
-def prompt_submit(repo, home, event):
-    """Entry point of the UserPromptSubmit hook."""
-    return Harness(repo, home).context_warning(event.get("session_id"), event.get("transcript_path"))
 
 
 def subagent_start(repo, home, event):
