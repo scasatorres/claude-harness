@@ -1,8 +1,11 @@
-"""PreToolUse hook: deny shell loops that wait with `pgrep -f`.
+"""PreToolUse hook: deny shell loops that can wait for ever.
 
-`-f` matches whole command lines, and the shell of another waiting loop holds the
-same pattern: two such loops see each other and never end, even on macOS, where
-pgrep leaves its own ancestors out. It can only deny; on any error it says nothing.
+In every session, loops that wait with `pgrep -f`: `-f` matches whole command
+lines, and the shell of another waiting loop holds the same pattern, so two such
+loops see each other and never end, even on macOS, where pgrep leaves its own
+ancestors out. In a subagent's Bash, any `while` or `until` loop that sleeps and
+has no limit: while it runs, the agent never delivers its report.
+It can only deny; on any error it says nothing.
 """
 import json
 import re
@@ -13,6 +16,10 @@ CONDITION = re.compile(r"(?:^|[;&|(){}\n]|\b(?:do|then|else)\s)\s*(?:while|until
 PGREP = re.compile(r"\bpgrep\b([^;|&)\n]*)")
 # `f` alone or grouped. After a letter that takes a value (`-ustaff`) the rest is that value.
 FULL = re.compile(r"(?<!\S)(?:-[^-\sdFgGPstuU]*f\S*|--full)(?!\S)")
+LOOP = re.compile(CONDITION.pattern.replace(r"(?:[;\n]\s*do\b|\Z)", r"[;\n]\s*do\b(.*?)\bdone\b"), re.S)
+# What makes a loop end by itself: a process id, its input, the clock or a counter.
+ENDING_CONDITION = re.compile(r"\bkill\s+-0\b|^\s*(?:IFS=\S*\s+)?read\b|\bSECONDS\b|-l[te]\s+\d|\(\([^)]*<")
+ENDING_BODY = re.compile(r"\b(?:break|exit|return|SECONDS)\b")
 PLAIN_QUOTE = re.compile(r"[^']*'")
 ESCAPED_QUOTE = re.compile(r"(?:\\.|[^'\\])*'", re.S)
 # A heredoc delimiter, plain, quoted or escaped. Not a number: `1<<2` is arithmetic.
@@ -21,6 +28,14 @@ REASON = (
     "Blocked by wait_loop_guard: a loop that waits with `pgrep -f` can see the shell of another "
     "such loop and never end. A background command notifies you when it finishes, so wait for that "
     "notification; if you need a loop, wait for the process id: `while kill -0 <pid>; do sleep 5; done`."
+)
+
+
+UNBOUNDED = (
+    "Blocked by wait_loop_guard: in a subagent, a loop that sleeps needs a limit, or it can hang "
+    "for hours and your report never arrives. Run the command itself in the background and wait "
+    "for its notification; if you need a loop, bound it: "
+    "`for i in $(seq 60); do <check> && break; sleep 10; done`."
 )
 
 
@@ -111,13 +126,29 @@ def waits_with_pgrep(command):
     )
 
 
+def waits_without_limit(command):
+    return any(
+        re.search(r"\bsleep\b", condition + body)
+        and not ENDING_CONDITION.search(condition)
+        and not ENDING_BODY.search(body)
+        for condition, body in LOOP.findall(_code(command)[0])
+    )
+
+
 def main():
-    command = json.load(sys.stdin)["tool_input"]["command"]
+    call = json.load(sys.stdin)
+    command = call["tool_input"]["command"]
+    reason = None
     if waits_with_pgrep(command):
+        reason = REASON
+    # `agent_id` is only sent for a subagent. Monitor has a time limit of its own.
+    elif call.get("agent_id") and call.get("tool_name") == "Bash" and waits_without_limit(command):
+        reason = UNBOUNDED
+    if reason:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
-            "permissionDecisionReason": REASON,
+            "permissionDecisionReason": reason,
         }}))
 
 

@@ -11,8 +11,11 @@ def run(stdin):
     return subprocess.run([sys.executable, "-I", str(GUARD)], input=stdin, capture_output=True, text=True)
 
 
-def denied(command, tool="Bash"):
-    result = run(json.dumps({"tool_name": tool, "tool_input": {"command": command}}))
+def denied(command, tool="Bash", agent=None):
+    call = {"tool_name": tool, "tool_input": {"command": command}}
+    if agent:
+        call["agent_id"] = agent
+    result = run(json.dumps(call))
     assert result.returncode == 0, result.stderr
     if not result.stdout:
         return False
@@ -76,6 +79,39 @@ class WaitLoopGuardTest(unittest.TestCase):
         ):
             with self.subTest(command=command):
                 self.assertFalse(denied(command))
+
+    def test_denies_a_subagent_a_sleep_loop_without_a_limit(self):
+        for command in (
+            'until grep -q passed out.log; do sleep 10; done',
+            "until grep -qE \"[0-9]+ passed\" <(sed -n 1,9p out.log); do sleep 10; done; cat out.log",
+            "while [ ! -f done.txt ]\ndo\n  sleep 5\ndone",
+            "while true; do curl -s localhost:1; sleep 2; done",
+            "cd x && until curl -sf localhost:1; do sleep 1; done",
+            'while [ "$(grep -c ok log)" -gt 0 ]; do sleep 1; done',
+        ):
+            with self.subTest(command=command):
+                self.assertTrue(denied(command, agent="a1"))
+
+    def test_allows_a_subagent_a_loop_that_ends(self):
+        for command in (
+            "for i in $(seq 60); do grep -q ok log && break; sleep 10; done",
+            "until grep -q ok log; do sleep 10; [ $SECONDS -gt 600 ] && break; done",
+            "while [ $SECONDS -lt 600 ]; do sleep 5; done",
+            "i=0; while [ \"$i\" -lt 60 ]; do sleep 1; i=$((i+1)); done",
+            "i=0; while ((i < 60)); do sleep 1; ((i++)); done",
+            "while kill -0 1234 2>/dev/null; do sleep 1; done",
+            "while read line; do sleep 1; echo \"$line\"; done < list",
+            "until grep -q ok log; do :; done",
+            "echo 'until false; do sleep 1; done'",
+            "sleep 30",
+        ):
+            with self.subTest(command=command):
+                self.assertFalse(denied(command, agent="a1"))
+
+    def test_leaves_the_main_session_and_monitor_without_the_limit(self):
+        command = "until grep -q ok log; do sleep 10; done"
+        self.assertFalse(denied(command))
+        self.assertFalse(denied(command, tool="Monitor", agent="a1"))
 
     def test_says_what_to_do_instead(self):
         result = run(json.dumps({"tool_name": "Bash", "tool_input": {"command": "while pgrep -f x; do :; done"}}))

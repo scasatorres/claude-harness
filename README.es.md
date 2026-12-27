@@ -116,7 +116,7 @@ Claude usa `./install.sh update --approve <commit>`, que solo aplica si el remot
 | `claude/hooks/agent_lessons_hook.py` | Entrega a `coder` y `qa`, en cada lanzamiento, las lecciones aprendidas de sus fallos. |
 | `claude/hooks/clean_branches_hook.py` | Limpia en segundo plano las ramas fusionadas al iniciar cada sesión. |
 | `claude/hooks/main_branch_guard.py` | Te pide autorización antes de cada commit o push a `main` o `master`, salvo en el vault, y antes de las escrituras de `gh` que los cambian o les quitan la protección. Revisa los comandos de las herramientas Bash y Monitor. |
-| `claude/hooks/wait_loop_guard.py` | Bloquea los bucles que esperan a un proceso con `pgrep -f`, que pueden verse entre sí y no terminar nunca. |
+| `claude/hooks/wait_loop_guard.py` | Bloquea los bucles que esperan a un proceso con `pgrep -f`, que pueden verse entre sí y no terminar nunca, y, en los subagentes, los bucles con esperas sin límite. |
 | `claude/skills/git/pull_request_template.md` | Plantilla común de pull request, para proyectos sin una propia. |
 | `claude/agents/coder.md` | Subagente con Sonnet que implementa los cambios y sus tests unitarios. |
 | `claude/agents/qa.md` | Subagente con Sonnet que escribe y ejecuta los demás tests, sin tocar el código de producción. |
