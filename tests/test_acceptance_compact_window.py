@@ -195,9 +195,12 @@ class UpdateFromTheWarningTest(Cli):
         self.copy_current()
         self.commit("feat: current")
         self.git("pull", "-q", cwd=self.clone)  # Updated by hand, without installing.
+        self.data.mkdir(parents=True, exist_ok=True)
+        self.cache.write_text("{}")
         self.run_ok("uninstall", "--yes")
         self.assertNotIn("context_size_hook", self.settings.read_text())
         self.assertFalse(os.path.lexists(self.link))
+        self.assertFalse(self.cache.exists())
 
 
 if __name__ == "__main__":

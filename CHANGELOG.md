@@ -6,7 +6,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 
 ### Mejoras
 
-- Claude Code compacta ahora la conversación a los 250.000 tokens de contexto: se gastan menos tokens a cambio de compactar más veces. Si ya habías elegido otro valor, se respeta y se te avisa.
+- Claude Code compacta ahora la conversación antes de que llegue a 250.000 tokens de contexto: se gastan menos tokens a cambio de compactar más veces. Si ya habías elegido otro valor, se respeta y se te avisa.
 - Desaparece el aviso que, al pasar de 200.000 tokens, pedía guardar el estado y seguir en una conversación limpia. La instalación quita lo que dejó en tu ordenador.
 
 ### Qué tienes que hacer

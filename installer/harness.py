@@ -538,9 +538,7 @@ class Harness:
             self.link(path, source)
 
         self.install_settings(settings)
-        cache = self.data / "context-warnings.json"  # Left over from the retired context warning.
-        if cache.is_file():
-            self.do(f"Borrar {cache}", cache.unlink)
+        self.remove_retired_cache()
 
         if old_block != self.block():
             if old_block is None and before.strip():
@@ -620,6 +618,11 @@ class Harness:
         if not self.dry_run and self.state.pop(flag, None):
             self.write_json(self.state_file, self.state)
 
+    def remove_retired_cache(self):
+        cache = self.data / "context-warnings.json"  # Left over from the retired context warning.
+        if cache.is_file():
+            self.do(f"Borrar {cache}", cache.unlink)
+
     def is_our_template(self, value):
         return value in (TEMPLATE_DIR, str(self.home / TEMPLATE_DIR[2:]))
 
@@ -684,6 +687,7 @@ class Harness:
             raise HarnessError("Desinstalación cancelada.")
         for path in [Path(p) for p in self.state["links"]]:
             self.unlink(path)
+        self.remove_retired_cache()
         removed = [hook.name for command, hook in ALL_HOOKS.items()
                    if self.has_hook(settings, command, any_matcher=True)]
         if not removed:

@@ -109,7 +109,7 @@ Claude usa `./install.sh update --approve <commit>`, que solo aplica si el remot
 | `claude/hooks/caveman_reminder.sh` | Recuerda activar `caveman` y usar `router` al iniciar cada sesión. |
 | `claude/skills/router/` | Elige las skills y los agentes de cada tarea y anota qué ha funcionado. Con `find_skill.py` sigue las skills del plugin que Claude no puede invocar. |
 | `"model": "opusplan"` en `settings.json` | Usa Opus en modo plan y Sonnet en el resto. |
-| `"autoCompactWindow": 250000` en `settings.json` | Compacta la conversación a los 250.000 tokens de contexto. |
+| `"autoCompactWindow": 250000` en `settings.json` | Fija la ventana de compactación: la conversación se compacta antes de llegar a 250.000 tokens de contexto. |
 | `claude/skills/git/` | Skill `/git`, para lanzar el subagente a mano, y `clean_branches.py`. |
 | `claude/hooks/update_check_hook.py` | Avisa al iniciar la sesión de las versiones sin instalar. |
 | `claude/hooks/review_reminder_hook.py` | Con vault, recuerda una vez al día que toca revisar el harness: a los 14 días de la línea `Última revisión: AAAA-MM-DD` de `Proyectos/claude-harness/Roadmap.md`, o con 10 informes de sesión desde esa fecha. |
