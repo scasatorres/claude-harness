@@ -16,10 +16,13 @@ CONDITION = re.compile(r"(?:^|[;&|(){}\n]|\b(?:do|then|else)\s)\s*(?:while|until
 PGREP = re.compile(r"\bpgrep\b([^;|&)\n]*)")
 # `f` alone or grouped. After a letter that takes a value (`-ustaff`) the rest is that value.
 FULL = re.compile(r"(?<!\S)(?:-[^-\sdFgGPstuU]*f\S*|--full)(?!\S)")
-LOOP = re.compile(CONDITION.pattern.replace(r"(?:[;\n]\s*do\b|\Z)", r"[;\n]\s*do\b(.*?)\bdone\b"), re.S)
-# What makes a loop end by itself: a process id, its input, the clock or a counter.
-ENDING_CONDITION = re.compile(r"\bkill\s+-0\b|^\s*(?:IFS=\S*\s+)?read\b|\bSECONDS\b|-l[te]\s+\d|\(\([^)]*<")
-ENDING_BODY = re.compile(r"\b(?:break|exit|return|SECONDS)\b")
+TOKEN = re.compile(r"[;&|()\n]|[^\s;&|()\n]+")
+# After these, the next word is a command.
+OPENERS = {";", "&", "|", "(", ")", "\n", "{", "do", "then", "else", "elif", "if", "while", "until", "!", "time"}
+# What makes a loop end by itself, besides leaving it from the body.
+CLOCK = re.compile(r"\bSECONDS\b|\bdate \+%s\b")
+COMPARISON = re.compile(r"(?<!\S)-(?:lt|le|gt|ge)(?!\S)|\(\([^\n]*[<>]")
+STEP = re.compile(r"\+\+|--(?=\s*\))|\+=|-=|=_arith_|\$\(\s*expr\b")
 PLAIN_QUOTE = re.compile(r"[^']*'")
 ESCAPED_QUOTE = re.compile(r"(?:\\.|[^'\\])*'", re.S)
 # A heredoc delimiter, plain, quoted or escaped. Not a number: `1<<2` is arithmetic.
@@ -96,7 +99,7 @@ def _code(text, i=0, closer=None):
         elif text.startswith("$((", i):
             # Arithmetic is data, unless a command inside it looks for processes.
             inner, i = _code(text, i + 2, ")")
-            out.append(f"$({inner})" if "pgrep" in inner else "_")
+            out.append(f"$({inner})" if "pgrep" in inner else "_arith_")
         elif text.startswith("$(", i) or char in "(`":
             opening = 2 if char == "$" else 1
             inner, i = _code(text, i + opening, "`" if char == "`" else ")")
@@ -126,12 +129,45 @@ def waits_with_pgrep(command):
     )
 
 
+def _loops(code):
+    """Every `while` and `until` as (keyword, condition, body, words of the body run as commands)."""
+    open_loops, command = [], True
+    for match in TOKEN.finditer(code):
+        word = match.group()
+        if command and word in ("while", "until", "for", "select"):
+            open_loops.append([word, match.end(), None, set()])
+        elif command and open_loops:
+            keyword, start, body, commands = open_loops[-1]
+            if word == "do" and body is None:
+                open_loops[-1][2] = match
+            elif word == "done" and body is not None:
+                open_loops.pop()
+                if open_loops:
+                    open_loops[-1][3].update(commands - {"break"})
+                if keyword in ("while", "until"):
+                    yield keyword, code[start:body.start()], code[body.end():match.start()], commands
+            elif body is not None:
+                commands.add(word)
+        command = word in OPENERS
+
+
+def _ends(keyword, condition, body, commands):
+    words = condition.split()
+    negated = words[:1] == ["!"]
+    if negated:
+        words = words[1:]
+    # A process that is waited for ends; one that is waited to appear may never do.
+    if words[:2] == ["kill", "-0"] and negated == (keyword == "until"):
+        return True
+    reads = keyword == "while" and any(word == "read" for word in words[:2])
+    counts = COMPARISON.search(condition) and STEP.search(condition + body)
+    return bool(reads or counts or CLOCK.search(condition) or commands & {"break", "exit", "return"})
+
+
 def waits_without_limit(command):
     return any(
-        re.search(r"\bsleep\b", condition + body)
-        and not ENDING_CONDITION.search(condition)
-        and not ENDING_BODY.search(body)
-        for condition, body in LOOP.findall(_code(command)[0])
+        re.search(r"\bsleep\b", condition + body) and not _ends(keyword, condition, body, commands)
+        for keyword, condition, body, commands in _loops(_code(command)[0])
     )
 
 

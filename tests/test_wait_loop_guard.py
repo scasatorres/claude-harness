@@ -88,6 +88,16 @@ class WaitLoopGuardTest(unittest.TestCase):
             "while true; do curl -s localhost:1; sleep 2; done",
             "cd x && until curl -sf localhost:1; do sleep 1; done",
             'while [ "$(grep -c ok log)" -gt 0 ]; do sleep 1; done',
+            "while true; do rm -f done.flag; sleep 5; done",
+            "while true; do echo not done yet; sleep 5; done",
+            "until grep -q ok log; do for f in a b; do echo $f; done; sleep 10; done",
+            'while read f; do until [ -f "$f.ok" ]; do sleep 5; done; done < list',
+            "while [ $(grep -c passed log) -lt 1 ]; do sleep 10; done",
+            "while [ $(wc -l < out) -lt 10 ]; do sleep 5; done",
+            "until kill -0 1234; do sleep 1; done",
+            "while ! kill -0 1234; do sleep 1; done",
+            "while true; do gh run watch 1 --exit-status; sleep 30; done",
+            "while true; do echo waiting for exit; sleep 3; done",
         ):
             with self.subTest(command=command):
                 self.assertTrue(denied(command, agent="a1"))
