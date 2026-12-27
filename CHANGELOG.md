@@ -2,6 +2,18 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.34.0 - 2026-12-27
+
+### Mejoras
+
+- Claude Code compacta ahora la conversación a los 250.000 tokens de contexto: se gastan menos tokens a cambio de compactar más veces. Si ya habías elegido otro valor, se respeta y se te avisa.
+- Desaparece el aviso que, al pasar de 200.000 tokens, pedía guardar el estado y seguir en una conversación limpia. La instalación quita lo que dejó en tu ordenador.
+
+### Qué tienes que hacer
+
+- Al actualizar con `./install.sh update` no hace falta nada más: el cambio se aplica solo. Si has descargado la versión con `git pull`, ejecuta `./install.sh`. Después, abre una sesión nueva de Claude Code.
+- Si notas que se pierden detalles al compactar, cambia `autoCompactWindow` en `~/.claude/settings.json`, por ejemplo a 300000. Un valor guardado con `/autocompact` o la variable `CLAUDE_CODE_AUTO_COMPACT_WINDOW` tienen prioridad.
+
 ## 1.33.0 - 2026-12-26
 
 ### Mejoras

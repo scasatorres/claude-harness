@@ -296,6 +296,116 @@ class ModelTest(HarnessCase):
         self.assertEqual(snapshot(self.home), before)
 
 
+class CompactWindowTest(HarnessCase):
+    read_settings = ModelTest.read_settings
+    write_settings = ModelTest.write_settings
+    state = ModelTest.state
+
+    def test_fresh_install_sets_it_once_without_a_prompt_hook(self):
+        self.install()
+        settings = self.read_settings()
+        self.assertEqual(settings["autoCompactWindow"], 250000)
+        self.assertNotIn("UserPromptSubmit", settings["hooks"])
+        self.assertIs(self.state()["compact_window_set"], True)
+        before = snapshot(self.home)
+        self.install(())
+        self.assertEqual(snapshot(self.home), before)
+        self.assertEqual(self.output[-1], "Todo estaba al día.")
+
+    def test_a_value_of_the_user_is_kept_with_a_notice(self):
+        self.write_settings({"autoCompactWindow": 300000})
+        self.install()
+        self.assertEqual(self.read_settings()["autoCompactWindow"], 300000)
+        self.assertNotIn("compact_window_set", self.state())
+        self.assertTrue(any(line.startswith("Aviso:") and "300000" in line for line in self.output))
+        self.assertEqual(self.harness().status(), 0)
+        self.assertTrue(any(line.startswith("aviso") and "300000" in line for line in self.output))
+        self.harness(("y",)).uninstall()
+        self.assertEqual(self.read_settings(), {"autoCompactWindow": 300000})
+
+    def test_a_missing_value_is_a_problem_and_is_repaired(self):
+        self.install()
+        settings = self.read_settings()
+        del settings["autoCompactWindow"]
+        self.write_settings(settings)
+        self.assertEqual(self.harness().status(), 1)
+        self.install(())
+        self.assertEqual(self.harness().status(), 0)
+
+    def test_uninstall_removes_only_the_value_we_added(self):
+        self.install()
+        self.harness(("y",)).uninstall()
+        self.assertNotIn("autoCompactWindow", self.read_settings())
+        self.assertNotIn("compact_window_set", self.state())
+        self.write_settings({"autoCompactWindow": 250000})
+        self.install()
+        self.harness(("y",)).uninstall()
+        self.assertEqual(self.read_settings(), {"autoCompactWindow": 250000})
+
+    def test_a_value_chosen_again_after_changing_it_is_the_users(self):
+        self.install()
+        self.write_settings({**self.read_settings(), "autoCompactWindow": 300000})
+        self.install(())
+        self.write_settings({**self.read_settings(), "autoCompactWindow": 250000})
+        self.harness(("y",)).uninstall()
+        self.assertEqual(self.read_settings().get("autoCompactWindow"), 250000)
+
+
+class RetiredContextHookTest(HarnessCase):
+    COMMAND = 'python3 -I "$HOME/.claude/hooks/context_size_hook.py" 2>/dev/null || true'
+    FOREIGN = {"hooks": [{"type": "command", "command": "echo mine"}]}
+
+    def old_install(self, *foreign):
+        """The state that a previous version left behind."""
+        self.install()
+        data = self.home / ".config" / "claude-harness"
+        link = self.claude / "hooks" / "context_size_hook.py"
+        source = str(REPO / "claude" / "hooks" / "context_size_hook.py")
+        link.symlink_to(source)
+        state = json.loads((data / "state.json").read_text())
+        state["links"][str(link)] = {"source": source, "backup": None}
+        (data / "state.json").write_text(json.dumps(state))
+        settings = json.loads(self.settings.read_text())
+        group = {"hooks": [{"type": "command", "command": self.COMMAND, "timeout": 5}]}
+        settings["hooks"]["UserPromptSubmit"] = [*foreign, group]
+        self.settings.write_text(json.dumps(settings))
+        cache = data / "context-warnings.json"
+        cache.write_text("{}")
+        (data / "other.json").write_text("{}")
+        return link, cache
+
+    def hooks(self):
+        return json.loads(self.settings.read_text())["hooks"]
+
+    def test_upgrade_removes_entry_link_and_cache(self):
+        link, cache = self.old_install(self.FOREIGN)
+        self.assertEqual(self.harness().status(), 0)
+        self.assertFalse(any("aviso de contexto" in line for line in self.output))
+        before = snapshot(self.home)
+        self.install((), dry_run=True)
+        self.assertEqual(snapshot(self.home), before)
+        self.install(())
+        self.assertEqual(self.hooks()["UserPromptSubmit"], [self.FOREIGN])
+        self.assertFalse(os.path.lexists(link))
+        self.assertFalse(cache.exists())
+        self.assertTrue((cache.parent / "other.json").exists())
+        before = snapshot(self.home)
+        self.install(())
+        self.assertEqual(snapshot(self.home), before)
+
+    def test_upgrade_leaves_no_empty_structures(self):
+        self.old_install()
+        self.install(())
+        self.assertNotIn("UserPromptSubmit", self.hooks())
+        self.assertNotIn([], self.hooks().values())
+
+    def test_uninstall_removes_a_leftover_entry(self):
+        link, _ = self.old_install(self.FOREIGN)
+        self.harness(("y",)).uninstall()
+        self.assertEqual(self.hooks(), {"UserPromptSubmit": [self.FOREIGN]})
+        self.assertFalse(os.path.lexists(link))
+
+
 class CommitHookTest(HarnessCase):
     def test_new_repositories_reject_bad_messages(self):
         self.install()
