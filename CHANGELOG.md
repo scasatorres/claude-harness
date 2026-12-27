@@ -6,7 +6,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 
 ### Mejoras
 
-- Si pides una funcionalidad pendiente cuyos criterios de aceptación ya aprobaste, Claude no vuelve a planificarla contigo. Las pantallas nuevas siguen necesitando tu aprobación de la maqueta.
+- Si pides una funcionalidad pendiente cuyo plan y criterios de aceptación ya aprobaste, Claude no vuelve a planificarla contigo. Las pantallas nuevas siguen necesitando tu aprobación de la maqueta.
 
 ### Qué tienes que hacer
 

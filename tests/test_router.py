@@ -143,7 +143,7 @@ class RouterSkill(unittest.TestCase):
 
     def test_only_approved_criteria_skip_planning(self):
         rows = read("claude", "skills", "router", "SKILL.md").splitlines()
-        index = rows.index("| Feature whose acceptance criteria the user already approved | The next row without plan mode or `grilling` |")
+        index = rows.index("| Feature whose plan and acceptance criteria the user already approved | The next row without plan mode or `grilling` |")
         # "The next row" must stay the feature route, which keeps design, slices and review.
         self.assertTrue(rows[index + 1].startswith("| Feature in one repository |"))
 
