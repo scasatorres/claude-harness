@@ -6,7 +6,7 @@ Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de
 
 ### Mejoras
 
-- Si pides una tarea pendiente que ya tiene escritos sus criterios de aceptación y toca varios archivos, Claude la programa, la prueba y la revisa sin volver a planificarla contigo.
+- Si pides una funcionalidad pendiente cuyos criterios de aceptación ya aprobaste, Claude no vuelve a planificarla contigo. Las pantallas nuevas siguen necesitando tu aprobación de la maqueta.
 
 ### Qué tienes que hacer
 
