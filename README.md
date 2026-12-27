@@ -116,7 +116,7 @@ Claude uses `./install.sh update --approve <commit>`, which only applies if the 
 | `claude/hooks/agent_lessons_hook.py` | Gives `coder` and `qa`, at every launch, the lessons learned from their past failures. |
 | `claude/hooks/clean_branches_hook.py` | Cleans merged branches in the background at the start of each session. |
 | `claude/hooks/main_branch_guard.py` | Asks for your authorisation before each commit or push to `main` or `master`, except in the vault, and before the `gh` writes that change them or remove their protection. It checks the commands of the Bash and Monitor tools. |
-| `claude/hooks/wait_loop_guard.py` | Blocks loops that wait for a process with `pgrep -f`, which can see each other and never end. |
+| `claude/hooks/wait_loop_guard.py` | Blocks loops that wait for a process with `pgrep -f`, which can see each other and never end, and, in subagents, loops that sleep with no limit. |
 | `claude/skills/git/pull_request_template.md` | Common pull request template, for projects without their own. |
 | `claude/agents/coder.md` | Sonnet subagent that implements the changes and their unit tests. |
 | `claude/agents/qa.md` | Sonnet subagent that writes and runs the other tests, without touching production code. |

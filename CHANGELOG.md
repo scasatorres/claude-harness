@@ -2,6 +2,16 @@
 
 Qué trae cada versión de claude-harness y qué tienes que hacer. La primera de la lista es la actual.
 
+## 1.36.0 - 2026-12-27
+
+### Mejoras
+
+- Un subagente ya no puede quedarse horas esperando en un bucle sin fin: Claude Code le rechaza los bucles con esperas que no tengan límite y le indica cómo esperar. Tu sesión principal no cambia.
+
+### Qué tienes que hacer
+
+- Nada.
+
 ## 1.35.0 - 2026-12-27
 
 ### Mejoras
