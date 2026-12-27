@@ -141,6 +141,12 @@ class RouterSkill(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
+    def test_only_approved_criteria_skip_planning(self):
+        rows = read("claude", "skills", "router", "SKILL.md").splitlines()
+        index = rows.index("| Feature whose plan and acceptance criteria the user already approved | The next row without plan mode or `grilling` |")
+        # "The next row" must stay the feature route, which keeps design, slices and review.
+        self.assertTrue(rows[index + 1].startswith("| Feature in one repository |"))
+
     def test_plans_in_vertical_slices(self):
         text = read("claude", "skills", "router", "SKILL.md")
         for phrase in ("Plan in vertical slices", "is one pull request", "about 1,000 changed lines",
