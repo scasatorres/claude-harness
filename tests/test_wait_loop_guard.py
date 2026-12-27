@@ -98,6 +98,9 @@ class WaitLoopGuardTest(unittest.TestCase):
             "while ! kill -0 1234; do sleep 1; done",
             "while true; do gh run watch 1 --exit-status; sleep 30; done",
             "while true; do echo waiting for exit; sleep 3; done",
+            "while true; do sleep 5; done>log",
+            "while true; do sleep 5; done<list",
+            "while [ $(grep -c ok log) -lt 1 ]; do n=$((n+1)); echo $n; sleep 10; done",
         ):
             with self.subTest(command=command):
                 self.assertTrue(denied(command, agent="a1"))
