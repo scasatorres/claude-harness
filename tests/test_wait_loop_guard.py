@@ -126,6 +126,8 @@ class WaitLoopGuardTest(unittest.TestCase):
             "i=0; while [ $i -lt 60 ]; do sleep 1; i=\"$((i+1))\"; done",
             "i=60; while [ \"${i}\" -gt 0 ]; do sleep 1; ((--i)); done",
             "i=0; while ((i < 10)); do sleep 5; ((i += 1)); done",
+            "i=0; while ((i<10)); do sleep 1; ((i ++)); done",
+            "i=0; while ((i<10)); do sleep 1; (( ++ i )); done",
             "n=9; while ((n > 0)); do sleep 1; ((n -= 1)); done",
             "i=0; while [ $i -lt 9 ]; do sleep 1; let ++i; done",
             "while true; do for x in 1; do break 2; done; sleep 1; done",
